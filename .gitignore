@@ -1,0 +1,10 @@
+node_modules/
+*.log
+.env
+.env.*
+!.env.example
+data/
+dist/
+win-unpacked/
+*.exe
+__pycache__/

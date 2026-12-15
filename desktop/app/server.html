@@ -1,0 +1,16 @@
+<!DOCTYPE html><html><head><meta charset="utf-8"><title>Company server</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<style>body{font:14px 'Segoe UI',Arial,sans-serif;margin:0;padding:22px 24px;color:#1f2a24}h2{margin:0 0 6px;color:#006938;font-size:18px}p{margin:0 0 14px;color:#5f666d;line-height:1.45}
+input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #c6c9cc;border-radius:8px;font:inherit}input:focus{outline:2px solid #006938;border-color:#006938}
+.row{display:flex;gap:10px;justify-content:flex-end;margin-top:16px}button{padding:9px 18px;border-radius:8px;border:1px solid #c6c9cc;background:#fff;font:inherit;cursor:pointer}button.p{background:#006938;border-color:#006938;color:#fff;font-weight:600}
+#e{color:#b23a26;font-size:13px;margin-top:8px;min-height:18px}</style></head><body>
+<h2>Connect to your company server</h2>
+<p>Enter the address of your Biz Pro MongoDB server (for example <b>biz.yourcompany.com</b>). Everyone on the server shares the same data, and you log in with your user name.</p>
+<input id="u" placeholder="https://biz.yourcompany.com" autofocus><div id="e"></div>
+<div class="row"><button onclick="window.close()">Cancel</button><button class="p" id="go">Connect</button></div>
+<script>
+const u = document.getElementById('u'), e = document.getElementById('e'), go = document.getElementById('go');
+u.value = new URLSearchParams(location.search).get('v') || '';
+async function run() { go.disabled = true; go.textContent = 'Checking…'; e.textContent = ''; const r = await window.bizDesktop.setServer(u.value); if (!r.ok) { e.textContent = r.error; go.disabled = false; go.textContent = 'Connect'; } }
+go.onclick = run; u.onkeydown = (ev) => { if (ev.key === 'Enter') run(); };
+</script></body></html>
