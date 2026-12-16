@@ -581,7 +581,7 @@ async function vMe() {
       <p class="muted" style="font-size:12px;margin:10px 0 0">Need a change? Open a support ticket.</p></div>
       ${installEvt ? '<button class="btn w pri" style="margin-bottom:12px" onclick="TA.install()">' + ic('install') + ' Install on this phone</button>' : ''}
       <button class="btn w" style="margin-bottom:12px" onclick="TA.pwd()">${ic('key')} Change password</button>
-      <button class="btn w red" onclick="TA.logout()">${ic('logout')} Log out</button>${CREDIT}`);
+      ${window.BizApp ? `<button class="btn w" onclick="BizApp.changeServer()">${ic('monitor')} Server address</button>` : ''}<button class="btn w red" onclick="TA.logout()">${ic('logout')} Log out</button>${CREDIT}`);
   }
   frame(ic('user') + ' Me', `
     <div class="card"><div class="me"><div class="av" style="background:${esc((m && m.color) || '#006938')}">${esc(ini((m || u).name))}</div><div><b style="font-size:17px">${esc(u.name)}</b><div class="muted" style="font-size:13px">${esc(u.email)}</div><div style="font-size:13px">${m ? `${ic('wrench')} ${esc(m.role || 'Team member')}` : '<span class="pri">Not linked to a team member</span>'}</div></div></div></div>
@@ -590,7 +590,7 @@ async function vMe() {
     ${u.role === 'admin' ? '<a class="btn w" href="/" style="margin-bottom:12px">' + ic('monitor') + ' Open the full office app</a>' : ''}
     ${installEvt ? '<button class="btn w pri" style="margin-bottom:12px" onclick="TA.install()">' + ic('install') + ' Install on this phone</button>' : ''}
     <button class="btn w" style="margin-bottom:12px" onclick="TA.pwd()">${ic('key')} Change password</button>
-    <button class="btn w red" onclick="TA.logout()">${ic('logout')} Log out</button>
+    ${window.BizApp ? `<button class="btn w" onclick="BizApp.changeServer()">${ic('monitor')} Server address</button>` : ''}<button class="btn w red" onclick="TA.logout()">${ic('logout')} Log out</button>
     ${CREDIT}`);
 }
 
@@ -1105,7 +1105,7 @@ window.TA = {
       IDB.put('kv', 'portal', D.portal); editing = false; toast('Thank you – accepted and signed'); vCQuote();
     } catch (e) { toast(e.message); }
   },
-  printRep: () => { try { window.print(); } catch (e) { toast('Printing is not available here'); } },
+  printRep: () => { try { if (window.BizApp && BizApp.print) return BizApp.print(document.title); window.print(); } catch (e) { toast('Printing is not available here'); } },
   async addSign(t, id) {
     const pad = PADS.sgPc && PADS.sgPc === $('#sgP') ? PADS.sgP : null, name = (($('#sgN') || {}).value || '').trim(), role = (($('#sgR') || {}).value || '').replace('__other', '') || 'Signed';
     if (!pad || !pad.used()) return toast('Please sign in the box first');

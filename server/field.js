@@ -86,7 +86,10 @@ html.field .fbar a{color:#fff;text-decoration:none;background:rgba(255,255,255,.
     const c = X.co(r.companyId) || S().companies[0] || {}, who = phoneOf(r), no = K.no(r) || '';
     const msg = `Dear ${who.contact || 'Sir/Madam'},\n\nPlease find attached the ${K.l} ${no}${who.name ? ' for ' + who.name : ''}.\n\nRegards,\n${(window.BPSYNC && BPSYNC.st.user && BPSYNC.st.user.name) || ''}\n${c.name || ''}${c.phone ? '\n' + c.phone : ''}`.replace(/\n\n\n/g, '\n\n');
     const file = new File([f.blob], f.name, { type: 'application/pdf' });
-    const canShare = !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    const APP = window.BizApp && typeof BizApp.shareFile === 'function'; // inside the Biz Pro Team Android app
+    const canShare = APP || !!(navigator.canShare && navigator.canShare({ files: [file] }));
+    let b64 = null; const getB64 = () => b64 ? Promise.resolve(b64) : new Promise((res) => { const fr = new FileReader(); fr.onload = () => { b64 = String(fr.result).split(',')[1]; res(b64); }; fr.readAsDataURL(f.blob); });
+    const subj = K.l + ' ' + no + ' – ' + (c.name || '');
     const url = URL.createObjectURL(f.blob);
     OV(`<div class="fsend"><div class="card"><h2>📄 ${esc(K.l)} ${esc(no)}</h2><div class="muted">${esc(who.name)}</div>
       <div class="file"><i>📄</i><div><b>${esc(f.name)}</b><span class="muted">${(f.blob.size / 1024 / 1024).toFixed(2)} MB · PDF</span></div></div>
@@ -95,15 +98,17 @@ html.field .fbar a{color:#fff;text-decoration:none;background:rgba(255,255,255,.
       <button class="b wa${via === 'wa' ? ' on' : ''}" id="fWa">🟢 WhatsApp${who.phone ? ' ' + esc(who.phone) : ''}</button>
       <button class="b em${via === 'mail' ? ' on' : ''}" id="fMail">✉️ Email${who.email ? ' ' + esc(who.email) : ''}</button>
       <a class="b dl" id="fDl" href="${url}" download="${esc(f.name)}">⬇ Download PDF</a>
-      <p class="muted" id="fHint" style="margin:12px 2px 0">${canShare ? 'WhatsApp and Email open the share sheet with the PDF attached – pick WhatsApp or your email app.' : 'The PDF downloads first – attach it from Downloads in WhatsApp or your email.'}</p></div>
+      <p class="muted" id="fHint" style="margin:12px 2px 0">${APP ? 'WhatsApp opens the client’s chat with the PDF attached; Email opens your email app with the PDF attached.' : canShare ? 'WhatsApp and Email open the share sheet with the PDF attached – pick WhatsApp or your email app.' : 'The PDF downloads first – attach it from Downloads in WhatsApp or your email.'}</p></div>
       <a class="b dl" href="${esc(teamUrl)}">‹ Back to the team app</a></div>`);
     const text = () => $('#fMsg').value;
     const log = (v) => { r.sentLog = r.sentLog || []; r.sentLog.unshift({ at: Date.now(), via: v + ' (team app)', by: (window.BPSYNC && BPSYNC.st.user && BPSYNC.st.user.name) || '' }); if (r.status === 'Draft' && ['sir', 'dsr', 'acr', 'wtc'].includes(t)) r.status = 'Sent'; r.updatedAt = Date.now(); X.save(true); };
     const share = async (v) => { try { await navigator.share({ files: [file], title: f.name.replace(/\.pdf$/i, ''), text: text() }); log(v); toast('Sent'); } catch (e) { if (e && e.name !== 'AbortError') toast('Could not open the share sheet: ' + e.message); } };
+    const appSend = (v, target) => getB64().then(d => { BizApp.shareFile(d, f.name, 'application/pdf', text(), target, who.phone ? wa(who.phone) : '', who.email || '', subj); log(v); });
+    if (APP) $('#fDl').onclick = (e) => { e.preventDefault(); getB64().then(d => BizApp.saveFile(d, f.name, 'application/pdf')); };
     const dl = () => { const a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); c0.call(a); a.remove(); };
-    if ($('#fShare')) $('#fShare').onclick = () => share('Share');
-    $('#fWa').onclick = () => { if (canShare) return share('WhatsApp'); dl(); setTimeout(() => { location.href = 'https://wa.me/' + wa(who.phone) + '?text=' + encodeURIComponent(text() + '\n\n📎 ' + f.name); }, 600); log('WhatsApp'); };
-    $('#fMail').onclick = () => { if (canShare) return share('Email'); dl(); setTimeout(() => { location.href = `mailto:${who.email || ''}?subject=${encodeURIComponent(K.l + ' ' + no + ' – ' + (c.name || ''))}&body=${encodeURIComponent(text())}`; }, 600); log('Email'); };
+    if ($('#fShare')) $('#fShare').onclick = () => APP ? appSend('Share', 'any') : share('Share');
+    $('#fWa').onclick = () => { if (APP) return appSend('WhatsApp', 'wa'); if (canShare) return share('WhatsApp'); dl(); setTimeout(() => { location.href = 'https://wa.me/' + wa(who.phone) + '?text=' + encodeURIComponent(text() + '\n\n📎 ' + f.name); }, 600); log('WhatsApp'); };
+    $('#fMail').onclick = () => { if (APP) return appSend('Email', 'mail'); if (canShare) return share('Email'); dl(); setTimeout(() => { location.href = `mailto:${who.email || ''}?subject=${encodeURIComponent(K.l + ' ' + no + ' – ' + (c.name || ''))}&body=${encodeURIComponent(text())}`; }, 600); log('Email'); };
   }
   async function run() {
     if (!K) { toast('Unknown report type'); return; }

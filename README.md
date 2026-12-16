@@ -10,6 +10,7 @@ Business app for the Grouper Logic / WebStudio companies: quotations, proposals,
 | `server-tools/` | `build_public.py` puts the office app and the sync scripts together into `server/public/index.html`. `test/` holds the test server (in-memory database) used for testing. |
 | `office-src/` | Source of the office web app: the base file `v21_before_acct.html`, the module scripts (`*.js`), fonts, and `build.py` that joins them into one HTML file. |
 | `desktop/` | Windows desktop app (Electron): `app/` source, `nsis/installer.nsi` installer script, `tools/` icon helpers. The built app and `.exe` installers are not kept here. |
+| `android/` | "Biz Pro Team" Android app: opens the server's team app and adds WhatsApp/email PDF sending, saving to Downloads, camera photos and printing. Built automatically by GitHub Actions (`.github/workflows/android-apk.yml`); the APK appears on the Releases page. |
 | `demo/` | Builder for the in-browser live demo (server and database run inside the browser). |
 
 ## Building

@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Biz Pro Team</title>
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,'Segoe UI',Roboto,sans-serif;background:linear-gradient(170deg,#0b3d22 0%,#006938 55%,#f3f5f4 55%);color:#1d2421;display:flex;flex-direction:column;align-items:center;padding:48px 18px 24px}
+.logo{width:84px;height:84px;border-radius:22px;background:#fff;padding:8px;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+h1{color:#fff;margin:16px 0 4px;font-size:24px}.sub{color:#cfe8da;margin:0 0 26px;font-size:14px;text-align:center}
+.card{background:#fff;border-radius:18px;padding:20px;width:100%;max-width:420px;box-shadow:0 10px 30px rgba(0,0,0,.12)}
+label{display:block;font-weight:700;font-size:14px;margin-bottom:8px}
+input{width:100%;font-size:16px;padding:14px;border:1.5px solid #cfd6d2;border-radius:12px;outline:none}input:focus{border-color:#006938}
+.hint{color:#6b7378;font-size:12.5px;margin:8px 2px 16px;line-height:1.45}
+button{width:100%;border:0;border-radius:12px;padding:15px;font-size:16px;font-weight:800;background:#006938;color:#fff}
+button.sec{background:#eef2ef;color:#0b3d22;margin-top:10px}.err{color:#b3261e;font-size:13px;min-height:18px;margin-top:8px}
+.foot{margin-top:auto;padding-top:24px;color:#8a9490;font-size:12px}
+</style></head><body>
+<img class="logo" src="icon.png" alt="">
+<h1>Biz Pro Team</h1>
+<p class="sub">Jobs, reports and signatures for your team and customers</p>
+<div class="card">
+  <label for="u">Your company server address</label>
+  <input id="u" type="url" inputmode="url" autocomplete="url" autocapitalize="off" spellcheck="false" placeholder="e.g. biz.yourcompany.com">
+  <p class="hint">The address your office gave you – the same one you open in the browser for the Biz Pro team app. You can change it later.</p>
+  <button id="go">Continue</button>
+  <button class="sec" id="back" style="display:none">Cancel</button>
+  <div class="err" id="err"></div>
+</div>
+<div class="foot">Grouper Logic Biz Pro</div>
+<script>
+var i=document.getElementById('u'),err=document.getElementById('err');
+try{var cur=BizApp.getServer();if(cur){i.value=cur;if(/change=1/.test(location.search)){var b=document.getElementById('back');b.style.display='block';b.onclick=function(){BizApp.retry('')};}}}catch(e){}
+function go(){var v=i.value.trim();if(!v){err.textContent='Please type the server address';i.focus();return}
+ if(!/^[a-z0-9.\-]+(:\d+)?(\/.*)?$/i.test(v.replace(/^https?:\/\//i,''))){err.textContent='That does not look like a web address';return}
+ err.textContent='';BizApp.setServer(v)}
+document.getElementById('go').onclick=go;i.onkeydown=function(e){if(e.key==='Enter')go()};
+</script></body></html>

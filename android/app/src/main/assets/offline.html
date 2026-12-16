@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>No connection</title>
+<style>
+body{margin:0;min-height:100vh;font-family:system-ui,'Segoe UI',Roboto,sans-serif;background:#f3f5f4;display:flex;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
+.card{background:#fff;border-radius:18px;padding:26px 20px;max-width:420px;width:100%;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.08)}
+.ic{font-size:46px}h1{font-size:20px;margin:10px 0 6px;color:#0b3d22}p{color:#5d6662;font-size:14px;line-height:1.5;margin:0 0 6px}small{color:#9aa39f;word-break:break-all;display:block;margin:8px 0 18px}
+button{width:100%;border:0;border-radius:12px;padding:14px;font-size:16px;font-weight:800;background:#006938;color:#fff;margin-top:8px}button.sec{background:#eef2ef;color:#0b3d22}
+</style></head><body>
+<div class="card"><div class="ic">📶</div><h1>Can't reach the server</h1>
+<p>Check the phone's internet connection, then try again.</p><small id="d"></small>
+<button id="r">Try again</button><button class="sec" id="c">Change server address</button></div>
+<script>
+var q=new URLSearchParams(location.search),u=q.get('u')||'';document.getElementById('d').textContent=(u?u+' – ':'')+(q.get('e')||'');
+document.getElementById('r').onclick=function(){BizApp.retry(u)};document.getElementById('c').onclick=function(){BizApp.changeServer()};
+</script></body></html>

@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+// Version number goes up with every GitHub build, so a new APK installs over the old one.
+def runNo = (System.getenv('GITHUB_RUN_NUMBER') ?: '1') as int
+
+android {
+    namespace 'com.grouperlogic.bizpro'
+    compileSdk 34
+
+    defaultConfig {
+        applicationId 'com.grouperlogic.bizpro'
+        minSdk 24
+        targetSdk 34
+        versionCode runNo
+        versionName "1.0.${runNo}"
+    }
+
+    signingConfigs {
+        release {
+            // Uses your own release key when the KEYSTORE_* secrets are set on GitHub,
+            // otherwise the fixed app key kept in this folder (keeps updates installable).
+            def ks = System.getenv('KEYSTORE_FILE')
+            storeFile file(ks ?: 'bizpro-app.keystore')
+            storePassword System.getenv('KEYSTORE_PASSWORD') ?: 'bizpro-app'
+            keyAlias System.getenv('KEY_ALIAS') ?: 'bizpro'
+            keyPassword System.getenv('KEY_PASSWORD') ?: 'bizpro-app'
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    buildFeatures {
+        buildConfig true
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    implementation 'androidx.core:core:1.13.1'
+}
