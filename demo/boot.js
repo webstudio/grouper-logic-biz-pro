@@ -1,3 +1,7 @@
+(function(){var K='bp_demo_menu',b=document.body,v;try{v=localStorage.getItem(K)}catch(e){}
+if(v==='hide'||(v===null&&window.innerWidth<=700))b.classList.add('mini');
+function set(h){b.classList.toggle('mini',h);try{localStorage.setItem(K,h?'hide':'show')}catch(e){}}
+document.getElementById('hide').onclick=function(){set(true)};document.getElementById('show').onclick=function(){set(false)};})();
 /* ---- demo server: the real app.js running on an in-browser copy of the database ---- */
 const mod = (src) => { const module = { exports: {} }; src(DEMO_MODS.require, module, module.exports); return module.exports; };
 const makeDb = mod(FAKEDB_SRC), SRV = mod(APPJS_SRC);
