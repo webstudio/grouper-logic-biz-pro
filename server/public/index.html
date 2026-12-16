@@ -34283,6 +34283,7 @@ css.textContent = `
 .jb-pr.Low{background:#eef2ef;color:#66736c}.jb-pr.Normal{background:#eff0f0;color:#5f666d}.jb-pr.High{background:#fff3dc;color:#a76800}.jb-pr.Urgent{background:#fdecea;color:#c0392b}
 .jb-st{font-size:11.5px;font-weight:600;padding:2px 9px;border-radius:20px;white-space:nowrap}
 .jb-st.New{background:#eef2ef}.jb-st.Assigned{background:#eff0f0;color:#5f666d}.jb-st[class*="In"]{background:#fff3dc;color:#8a5a00}.jb-st.On{background:#eff0f0;color:#7a8086}.jb-st.Completed{background:#e3f5e9;color:#1d6b3a}.jb-st.Cancelled{background:#f4f4f4;color:#999;text-decoration:line-through}
+.jb-st.Rejected{background:#fbe5e2;color:#c0392b}
 .jb-bar{height:6px;background:#eef2ef;border-radius:4px;overflow:hidden}.jb-bar i{display:block;height:100%;background:var(--g)}
 .jb-od{color:var(--red);font-weight:600}
 .jb-ed{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;align-items:start}
@@ -34302,7 +34303,7 @@ css.textContent = `
 document.head.appendChild(css);
 
 /* ---------- constants & helpers ---------- */
-const STATUSES = ['New', 'Assigned', 'In Progress', 'On Hold', 'Completed', 'Cancelled'];
+const STATUSES = ['New', 'Assigned', 'In Progress', 'On Hold', 'Completed', 'Rejected', 'Cancelled'];
 const BOARD = ['New', 'Assigned', 'In Progress', 'On Hold', 'Completed'];
 const PRI = ['Low', 'Normal', 'High', 'Urgent'];
 const ROLES = ['Project Manager', 'Site Engineer', 'Supervisor', 'Technician', 'Installer', 'Welder', 'Electrician', 'Plumber', 'Agronomist', 'Gardener / Mali', 'Labour', 'Driver', 'Sales', 'Designer', 'Developer', 'SEO / Marketing', 'Accounts', 'Admin'];
@@ -34313,14 +34314,16 @@ const key = (s) => String(s || '').trim().toLowerCase();
 const initials = (n) => String(n || '?').trim().split(/\s+/).filter(w => !/^(mr|ms|mrs|dr|eng)\.?$/i.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase() || '?';
 const mem = (id) => S().team.find(m => m.id === id);
 const av = (m, sm) => m ? `<span class="tm-av${sm ? ' sm' : ''}" style="background:${m.color || '#1d6b3a'}" title="${esc(m.name + (m.role ? ' – ' + m.role : ''))}">${esc(initials(m.name))}</span>` : '';
-const isOpen = (j) => !['Completed', 'Cancelled'].includes(j.status);
+const isOpen = (j) => !['Completed', 'Cancelled', 'Rejected'].includes(j.status);
 const overdue = (j) => isOpen(j) && j.due && j.due < today();
 const jobsOf = (mid) => S().jobs.filter(j => (j.assignees || []).includes(mid));
 const coName = (id) => { const c = co(id); return c ? c.name : '—'; };
 const stCls = (s) => (s || 'New').split(' ')[0];
 function nextJobNo(c) {
   const y = new Date().getFullYear(), k = 'J_' + c.id + '_' + y, ct = S().counters;
-  ct[k] = (ct[k] || 0) + 1; return `${c.prefix || c.initials || 'JOB'}-JOB-${y}-${String(ct[k]).padStart(4, '0')}`;
+  const used = new Set(S().jobs.map(j => j.no)); let no;
+  do { ct[k] = (ct[k] || 0) + 1; no = `${c.prefix || c.initials || 'JOB'}-JOB-${y}-${String(ct[k]).padStart(4, '0')}`; } while (used.has(no));
+  return no;
 }
 const log = (j, text) => { j.log = j.log || []; j.log.unshift({ at: Date.now(), text }); };
 const memberCos = (m) => (m.companies && m.companies.length) ? m.companies : S().companies.map(c => c.id);
@@ -35616,7 +35619,7 @@ const dueOf = (v) => v.dueDate || addDays(v.date, v.dueDays || 0);
 const mem = (id) => (S().team || []).find(m => m.id === id);
 const initials = (n) => String(n || '?').trim().split(/\s+/).filter(w => !/^(mr|ms|mrs|dr|eng|engr)\.?$/i.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const av = (m) => m ? `<span class="hm-av" style="background:${m.color || '#1d6b3a'}" title="${esc(m.name)}">${esc(initials(m.name))}</span>` : '';
-const isOpen = (j) => !['Completed', 'Cancelled'].includes(j.status);
+const isOpen = (j) => !['Completed', 'Cancelled', 'Rejected'].includes(j.status);
 
 /* ---------- styles ---------- */
 const css = document.createElement('style');
@@ -35827,7 +35830,7 @@ const pad = (n) => String(n).padStart(2, '0');
 const ymd = (y, m, d) => `${y}-${pad(m + 1)}-${pad(d)}`;
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const DOW = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const isOpen = (j) => !['Completed', 'Cancelled'].includes(j.status);
+const isOpen = (j) => !['Completed', 'Cancelled', 'Rejected'].includes(j.status);
 const initials = (n) => String(n || '?').trim().split(/\s+/).filter(w => !/^(mr|ms|mrs|dr|eng|engr)\.?$/i.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase();
 const dayOfTs = (ts) => { if (!ts) return ''; const d = new Date(ts); return ymd(d.getFullYear(), d.getMonth(), d.getDate()); };
 const daysBetween = (a, b) => Math.round((new Date(b + 'T00:00:00') - new Date(a + 'T00:00:00')) / 864e5);
@@ -36424,7 +36427,7 @@ const pct = (a, b) => b ? Math.round(a / b * 100) + '%' : '—';
 const invInfo = (v) => window.INV && INV._info ? INV._info(v) : { t: calc(v), paid: 0, bal: calc(v).grand, st: v.state || '', days: 0 };
 const dueOf = (v) => v.dueDate || addDays(v.date, v.dueDays || 0);
 const mem = (id) => (S().team || []).find(m => m.id === id);
-const isOpen = (j) => !['Completed', 'Cancelled'].includes(j.status);
+const isOpen = (j) => !['Completed', 'Cancelled', 'Rejected'].includes(j.status);
 const inR = (d, c) => d && d >= c.from && d <= c.to;
 const MON = (ym) => new Date(ym + '-01T00:00:00').toLocaleString('en', { month: 'short', year: '2-digit' });
 function monthsIn(c) { const out = []; let d = new Date(c.from.slice(0, 7) + '-01T00:00:00'); const end = c.to.slice(0, 7); let n = 0; while (n++ < 36) { const ym = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); out.push(ym); if (ym >= end) break; d.setMonth(d.getMonth() + 1); } return out; }
@@ -46358,8 +46361,8 @@ const q = byV.list; if (q && q.querySelector('span')) q.querySelector('span').te
     let m = document.getElementById('bpMenu'); if (m) return m.remove();
     m = document.createElement('div'); m.id = 'bpMenu';
     const u = st.user || {};
-    m.innerHTML = `<div class="hd"><b>${esc(u.name)}</b><span>${esc(u.email)} · ${u.role === 'admin' ? 'Admin' : 'Staff'}</span></div>
-      <button data-a="sync">🔄 Sync now</button>${u.role === 'admin' ? '<button data-a="users">👥 Manage users</button>' : ''}
+    m.innerHTML = `<div class="hd"><b>${esc(u.name)}</b><span>${esc(u.email)} · ${u.role === 'admin' ? 'Admin' : u.role === 'owner' ? 'Owner' : 'Staff'}</span></div>
+      <button data-a="sync">🔄 Sync now</button>${['admin', 'owner'].includes(u.role) ? '<button data-a="users">👥 Manage users</button>' : ''}
       <button data-a="pw">🔑 Change password</button><button data-a="out">🚪 Log out</button>`;
     document.body.appendChild(m);
     m.onclick = async (e) => {
@@ -46380,7 +46383,7 @@ const q = byV.list; if (q && q.querySelector('span')) q.querySelector('span').te
   function overlay(id, html) { const o = document.createElement('div'); o.id = id; o.innerHTML = html; document.body.appendChild(o); return o; }
   const teamOpts = (sel) => '<option value="">— Not linked to a team member —</option>' + ((window.QPX && QPX.S.team) || []).map(m => `<option value="${esc(m.id)}"${m.id === sel ? ' selected' : ''}>👷 ${esc(m.name)}${m.role ? ' – ' + esc(m.role) : ''}</option>`).join('');
   const clientOpts = (sel) => '<option value="">— Pick the client —</option>' + ((window.QPX && QPX.S.clients) || []).slice().sort((a, b) => String(a.name).localeCompare(b.name)).map(c => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>🏢 ${esc(c.name)}</option>`).join('');
-  const roleOpts = (sel) => [['admin', 'Admin'], ['staff', 'Team / Staff'], ['customer', 'Customer']].map(([v, l]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${l}</option>`).join('');
+  const roleOpts = (sel) => [['owner', 'Owner (owner app)'], ['admin', 'Admin'], ['staff', 'Team / Staff'], ['customer', 'Customer']].map(([v, l]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${l}</option>`).join('');
   const linkSel = (u) => u.role === 'customer' ? `<select data-cl="${u.id}" style="padding:5px 6px;font-size:12px;max-width:180px">${clientOpts(u.clientId)}</select>` : `<select data-tm="${u.id}" style="padding:5px 6px;font-size:12px;max-width:180px">${teamOpts(u.teamId)}</select>`;
   function usersUI() {
     const o = overlay('bpUsers', `<div class="bx"><h3>👥 Users</h3><div id="bpUl">Loading…</div><h3 style="margin-top:20px;font-size:15px">Add user</h3><div class="row"><input id="bpN" placeholder="Full name"><input id="bpE" placeholder="Email" type="email"><input id="bpP" placeholder="Password (min 6)" type="password"><select id="bpR">${roleOpts('staff')}</select><select id="bpT" style="grid-column:span 2">${teamOpts('')}</select><select id="bpC" style="grid-column:span 2;display:none">${clientOpts('')}</select></div>
@@ -46515,7 +46518,7 @@ const q = byV.list; if (q && q.querySelector('span')) q.querySelector('span').te
   const ST_CLR = { 'Open': ['#eff0f0', '#4d5257'], 'In Progress': ['#fff3d6', '#8a5a00'], 'Waiting on customer': ['#eff0f0', '#5f666d'], 'Resolved': ['#e3f4e9', '#1e7a40'], 'Closed': ['#f1f2f2', '#436052'] };
   const PR_CLR = { Low: '#7f8c8d', Normal: '#5f666d', High: '#d35400', Urgent: '#c0392b' };
   const pill = (s) => { const c = ST_CLR[s] || ST_CLR.Closed; return `<span class="sp-pill" style="background:${c[0]};color:${c[1]}">${esc(s)}</span>`; };
-  const roleTag = (r) => r === 'customer' ? '<span class="sp-rt cu">Customer</span>' : r === 'admin' ? '<span class="sp-rt ad">Admin</span>' : '<span class="sp-rt st">Team</span>';
+  const roleTag = (r) => r === 'customer' ? '<span class="sp-rt cu">Customer</span>' : r === 'admin' ? '<span class="sp-rt ad">Admin</span>' : r === 'owner' ? '<span class="sp-rt ad">Owner</span>' : '<span class="sp-rt st">Team</span>';
   let X, api, meta = { statuses: [], priorities: [], categories: [] }, LIST = [], filt = { st: 'active', q: '' }, staffUsers = [], pollT, cur = null;
 
   const css = document.createElement('style');

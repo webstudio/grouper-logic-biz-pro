@@ -59,9 +59,9 @@ function createApp(db, cfg) {
     if (!u || u.active === false) return res.status(401).json({ error: 'Account disabled' });
     req.user = u; next();
   });
-  const admin = (req, res, next) => req.user.role === 'admin' ? next() : res.status(403).json({ error: 'Admins only' });
+  const admin = (req, res, next) => ['admin', 'owner'].includes(req.user.role) ? next() : res.status(403).json({ error: 'Admins only' });
   const staff = (req, res, next) => req.user.role === 'customer' ? res.status(403).json({ error: 'Not available for customer accounts' }) : next();
-  const ROLE = (r) => ['admin', 'staff', 'customer'].includes(r) ? r : 'staff';
+  const ROLE = (r) => ['admin', 'owner', 'staff', 'customer'].includes(r) ? r : 'staff';
 
   /* ---------- public ---------- */
   app.get('/api/health', wrap(async (req, res) => {
@@ -123,7 +123,7 @@ function createApp(db, cfg) {
     if (typeof b.active === 'boolean') set.active = b.active;
     if (typeof b.teamId === 'string') set.teamId = b.teamId.slice(0, 80);
     if (b.password) { if (!strongEnough(b.password)) return res.status(400).json({ error: 'Password must be at least 6 characters' }); set.hash = await bcrypt.hash(b.password, 10); }
-    if (String(u._id) === String(req.user._id) && (set.active === false || (set.role && set.role !== 'admin'))) return res.status(400).json({ error: 'You cannot disable or demote your own account' });
+    if (String(u._id) === String(req.user._id) && (set.active === false || (set.role && !['admin', 'owner'].includes(set.role)))) return res.status(400).json({ error: 'You cannot disable or demote your own account' });
     await users.updateOne({ _id: u._id }, { $set: set });
     res.json({ user: pub(Object.assign(u, set)) });
   }));

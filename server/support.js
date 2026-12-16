@@ -7,7 +7,7 @@
   const ST_CLR = { 'Open': ['#eff0f0', '#4d5257'], 'In Progress': ['#fff3d6', '#8a5a00'], 'Waiting on customer': ['#eff0f0', '#5f666d'], 'Resolved': ['#e3f4e9', '#1e7a40'], 'Closed': ['#f1f2f2', '#436052'] };
   const PR_CLR = { Low: '#7f8c8d', Normal: '#5f666d', High: '#d35400', Urgent: '#c0392b' };
   const pill = (s) => { const c = ST_CLR[s] || ST_CLR.Closed; return `<span class="sp-pill" style="background:${c[0]};color:${c[1]}">${esc(s)}</span>`; };
-  const roleTag = (r) => r === 'customer' ? '<span class="sp-rt cu">Customer</span>' : r === 'admin' ? '<span class="sp-rt ad">Admin</span>' : '<span class="sp-rt st">Team</span>';
+  const roleTag = (r) => r === 'customer' ? '<span class="sp-rt cu">Customer</span>' : r === 'admin' ? '<span class="sp-rt ad">Admin</span>' : r === 'owner' ? '<span class="sp-rt ad">Owner</span>' : '<span class="sp-rt st">Team</span>';
   let X, api, meta = { statuses: [], priorities: [], categories: [] }, LIST = [], filt = { st: 'active', q: '' }, staffUsers = [], pollT, cur = null;
 
   const css = document.createElement('style');

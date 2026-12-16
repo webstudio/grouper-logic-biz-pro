@@ -288,8 +288,8 @@
     let m = document.getElementById('bpMenu'); if (m) return m.remove();
     m = document.createElement('div'); m.id = 'bpMenu';
     const u = st.user || {};
-    m.innerHTML = `<div class="hd"><b>${esc(u.name)}</b><span>${esc(u.email)} · ${u.role === 'admin' ? 'Admin' : 'Staff'}</span></div>
-      <button data-a="sync">🔄 Sync now</button>${u.role === 'admin' ? '<button data-a="users">👥 Manage users</button>' : ''}
+    m.innerHTML = `<div class="hd"><b>${esc(u.name)}</b><span>${esc(u.email)} · ${u.role === 'admin' ? 'Admin' : u.role === 'owner' ? 'Owner' : 'Staff'}</span></div>
+      <button data-a="sync">🔄 Sync now</button>${['admin', 'owner'].includes(u.role) ? '<button data-a="users">👥 Manage users</button>' : ''}
       <button data-a="pw">🔑 Change password</button><button data-a="out">🚪 Log out</button>`;
     document.body.appendChild(m);
     m.onclick = async (e) => {
@@ -310,7 +310,7 @@
   function overlay(id, html) { const o = document.createElement('div'); o.id = id; o.innerHTML = html; document.body.appendChild(o); return o; }
   const teamOpts = (sel) => '<option value="">— Not linked to a team member —</option>' + ((window.QPX && QPX.S.team) || []).map(m => `<option value="${esc(m.id)}"${m.id === sel ? ' selected' : ''}>👷 ${esc(m.name)}${m.role ? ' – ' + esc(m.role) : ''}</option>`).join('');
   const clientOpts = (sel) => '<option value="">— Pick the client —</option>' + ((window.QPX && QPX.S.clients) || []).slice().sort((a, b) => String(a.name).localeCompare(b.name)).map(c => `<option value="${esc(c.id)}"${c.id === sel ? ' selected' : ''}>🏢 ${esc(c.name)}</option>`).join('');
-  const roleOpts = (sel) => [['admin', 'Admin'], ['staff', 'Team / Staff'], ['customer', 'Customer']].map(([v, l]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${l}</option>`).join('');
+  const roleOpts = (sel) => [['owner', 'Owner (owner app)'], ['admin', 'Admin'], ['staff', 'Team / Staff'], ['customer', 'Customer']].map(([v, l]) => `<option value="${v}"${v === sel ? ' selected' : ''}>${l}</option>`).join('');
   const linkSel = (u) => u.role === 'customer' ? `<select data-cl="${u.id}" style="padding:5px 6px;font-size:12px;max-width:180px">${clientOpts(u.clientId)}</select>` : `<select data-tm="${u.id}" style="padding:5px 6px;font-size:12px;max-width:180px">${teamOpts(u.teamId)}</select>`;
   function usersUI() {
     const o = overlay('bpUsers', `<div class="bx"><h3>👥 Users</h3><div id="bpUl">Loading…</div><h3 style="margin-top:20px;font-size:15px">Add user</h3><div class="row"><input id="bpN" placeholder="Full name"><input id="bpE" placeholder="Email" type="email"><input id="bpP" placeholder="Password (min 6)" type="password"><select id="bpR">${roleOpts('staff')}</select><select id="bpT" style="grid-column:span 2">${teamOpts('')}</select><select id="bpC" style="grid-column:span 2;display:none">${clientOpts('')}</select></div>

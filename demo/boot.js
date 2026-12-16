@@ -6,7 +6,7 @@ document.getElementById('hide').onclick=function(){set(true)};document.getElemen
 const mod = (src) => { const module = { exports: {} }; src(DEMO_MODS.require, module, module.exports); return module.exports; };
 const makeDb = mod(FAKEDB_SRC), SRV = mod(APPJS_SRC);
 const CFG = { jwtSecret: 'demo-secret-for-the-browser-only-0001', adminName: 'Safdar Abbas', adminEmail: 'admin@demo.com', adminPassword: 'demo123' };
-const ACC = { admin: ['admin@demo.com', 'demo123'], tech: ['tech@demo.com', 'demo123'], cust: ['customer@demo.com', 'demo123'] };
+const ACC = { admin: ['admin@demo.com', 'demo123'], tech: ['tech@demo.com', 'demo123'], cust: ['customer@demo.com', 'demo123'], owner: ['owner@demo.com', 'demo123'] };
 let DB, APP;
 const IDBK = {
   open() { return new Promise((res, rej) => { const r = indexedDB.open('bizpro_demo_server', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
@@ -107,8 +107,13 @@ async function start() {
     try { const a = ow.QPX.S.companies.find(c => c.id === 'alarfa'); if (a && !a.logo && window.__ALARFA_LOGO) { a.logo = window.__ALARFA_LOGO; ow.QPX.save(true); } } catch (e) { }
     if (!localStorage.getItem('bizteam_token_T')) localStorage.setItem('bizteam_token_T', await login('tech'));
     if (!localStorage.getItem('bizteam_token_C')) localStorage.setItem('bizteam_token_C', await login('cust'));
+    if (!localStorage.getItem('bizteam_token_O')) {
+      let ot = ''; try { ot = await login('owner'); } catch (e) { }
+      if (!ot) { try { await FAKE.call('POST', '/api/users', { name: 'Safdar Abbas (Owner)', email: ACC.owner[0], password: ACC.owner[1], role: 'owner' }, localStorage.getItem('bizpro_token')); ot = await login('owner'); } catch (e) { console.warn('owner login', e); } }
+      if (ot) localStorage.setItem('bizteam_token_O', ot);
+    }
     st('Opening the phone apps…');
-    await Promise.all([frame('fTeam', 'team.html'), frame('fCust', 'customer.html')]);
+    await Promise.all([frame('fTeam', 'team.html'), frame('fCust', 'customer.html'), frame('fOwn', 'owner.html')]);
     if (first) try { ow.QPX.go('home'); } catch (e) { }
     document.getElementById('ld').remove();
   } catch (e) { st('Could not start the demo: ' + e.message); console.error(e); }
@@ -122,10 +127,10 @@ document.querySelectorAll('nav.t button').forEach(b => b.onclick = () => tab(b.d
 document.getElementById('rst').onclick = async () => {
   if (document.getElementById('rst').dataset.sure !== '1') { document.getElementById('rst').dataset.sure = '1'; document.getElementById('rst').textContent = 'Click again to reset'; return; }
   try { localStorage.clear(); } catch (e) { }
-  for (const n of ['bizpro_demo_server', 'quotepro_media', 'bizpro_team_T', 'bizpro_team_C']) await new Promise(r => { const q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = () => r(); });
+  for (const n of ['bizpro_demo_server', 'quotepro_media', 'bizpro_team_T', 'bizpro_team_C', 'bizpro_team_O']) await new Promise(r => { const q = indexedDB.deleteDatabase(n); q.onsuccess = q.onerror = q.onblocked = () => r(); });
   location.reload();
 };
-tab(['office', 'team', 'customer', 'both'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'office');
+tab(['office', 'owner', 'team', 'customer', 'both'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'office');
 start();
 /* ---- downloads from the apps inside this page: the click happens here, on the page that may save files ---- */
 let dlNS = null;

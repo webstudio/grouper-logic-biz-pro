@@ -10,7 +10,7 @@ _a="FT = FIELD && localStorage.getItem('bizteam_token') ? 'bizteam_token' :"; as
 _a="const teamUrl = '/team/' +"; assert off.count(_a)==1; off=off.replace(_a,"const teamUrl = 'team.html' +")
 open(D+'/out/office.html','w').write(off)
 team=open(S+'/public/team/index.html').read()
-for tag,name in (('T','team.html'),('C','customer.html')):
+for tag,name in (('T','team.html'),('C','customer.html'),('O','owner.html')):
     t=team.replace("localStorage.getItem('bizteam_token') || localStorage.getItem('bizpro_token') || ''","localStorage.getItem('bizteam_token_%s') || ''"%tag)
     t=t.replace("'bizteam_token'","'bizteam_token_%s'"%tag).replace("'bizpro_team'","'bizpro_team_%s'"%tag)
     t=t.replace('<link rel="manifest" href="/team/manifest.webmanifest">','').replace('href="/team/icon-192.png"','href="icon-192.png"')

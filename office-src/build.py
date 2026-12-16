@@ -35,6 +35,17 @@ FIT = [
  (".doc .lh .nm{font-size:21pt;", ".doc .lh .nm{font-size:16pt;"),
  (".wcc .hd h1{margin:0;font-size:24pt;", ".wcc .hd h1{margin:0;font-size:17pt;"),
 ]
+# ---- jobs: Rejected status (technicians can reject a job in the team app) + job numbers never reused
+JR = [
+  ("const STATUSES = ['New', 'Assigned', 'In Progress', 'On Hold', 'Completed', 'Cancelled'];", "const STATUSES = ['New', 'Assigned', 'In Progress', 'On Hold', 'Completed', 'Rejected', 'Cancelled'];", 1),
+  ("const isOpen = (j) => !['Completed', 'Cancelled'].includes(j.status);", "const isOpen = (j) => !['Completed', 'Cancelled', 'Rejected'].includes(j.status);", 4),
+  ("  ct[k] = (ct[k] || 0) + 1; return `${c.prefix || c.initials || 'JOB'}-JOB-${y}-${String(ct[k]).padStart(4, '0')}`;",
+   "  const used = new Set(S().jobs.map(j => j.no)); let no;\n  do { ct[k] = (ct[k] || 0) + 1; no = `${c.prefix || c.initials || 'JOB'}-JOB-${y}-${String(ct[k]).padStart(4, '0')}`; } while (used.has(no));\n  return no;", 1),
+  (".jb-st.Cancelled{background:#f4f4f4;color:#999;text-decoration:line-through}", ".jb-st.Cancelled{background:#f4f4f4;color:#999;text-decoration:line-through}\n.jb-st.Rejected{background:#fbe5e2;color:#c0392b}", 1),
+]
+for a, b, n in JR:
+    assert s.count(a) == n, ('JR', s.count(a), a[:60])
+    s = s.replace(a, b)
 for a, b in FIT:
     assert s.count(a) == 1, ('FIT', s.count(a), a[:60])
     s = s.replace(a, b)
