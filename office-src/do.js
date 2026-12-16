@@ -96,7 +96,7 @@ function vEdit(id) {
       <datalist id="doUnits">${['Nos', 'Pcs', 'Set', 'Box', 'Carton', 'Bag', 'Roll', 'Kg', 'Ltr', 'Mtr', 'Sq.m', 'Lot', 'Job', 'Treatment'].map(u => `<option>${u}</option>`).join('')}</datalist>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn sm" data-iadd>＋ Add item</button><button class="btn sm" data-iall title="Delivered = ordered for every item">✔ Delivered = ordered</button></div></div>
     <div class="ps-card"><h3>Notes &amp; sign-off</h3><label class="f">Note above the signatures<textarea class="i" rows="2" data-f="notes">${esc(r.notes || '')}</textarea></label>
-      <div class="grid g2" style="margin-top:12px">${sigBox('dlv', 'Delivered by')}${sigBox('recv', 'Received by')}</div></div>
+      <div class="grid g2" style="margin-top:12px">${sigBox('dlv', 'Delivered by')}${sigBox('recv', 'Received by')}</div>${window.QPSTAMP ? QPSTAMP.toggle(r, co(r.companyId), '[DO._cur(), DO.queue]') : ''}</div>
   </div>
   <div class="ps-side"><div class="ps-card"><h3 style="display:flex;justify-content:space-between;align-items:center">🎨 Layout <a id="doDef" style="font-size:11.5px;font-weight:600;color:var(--g);cursor:pointer;text-transform:none;letter-spacing:0">${designOf(r) === (defs().do || 'classic') ? '★ Default layout' : '☆ Make this the default'}</a></h3>
       <div class="do-pick">${DES.map(([k, nm, s]) => `<button type="button" class="${k === designOf(r) ? 'on' : ''}" data-ds="${k}"><i class="do-th ${k}"></i><b>${nm}</b><small>${s}</small></button>`).join('')}</div>
@@ -238,14 +238,16 @@ function build(doc, r) {
   // deliver-to and transport boxes
   const bw = (CW - 6) / 2, L1 = [r.clientName, r.contact && 'Attn: ' + r.contact, r.phone && 'Ph: ' + r.phone, r.address, r.location].filter(Boolean), L2 = [['Vehicle no.', r.vehicle], ['Driver', r.driver], ['Driver phone', r.driverPhone], ['Delivered by', r.deliveredBy || c.name]].filter(x => x[1]);
   doc.setFontSize(8.8); const l1 = []; L1.forEach((t, i) => { doc.setFont('helvetica', i === 0 ? 'bold' : 'normal'); doc.splitTextToSize(clean(t), bw - 8).forEach(s => l1.push([s, i === 0])); });
-  const bh = Math.max(l1.length * 4.3, L2.length * 4.9) + 13;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9); const L2w = L2.map(([k, v]) => [k, doc.splitTextToSize(clean(v), bw - 33)]);
+  const l2h = L2w.reduce((t, [, ls]) => t + ls.length * 4.1 + 0.8, 0);
+  const bh = Math.max(l1.length * 4.3, l2h) + 13;
   [[M, 'DELIVER TO'], [M + bw + 6, 'TRANSPORT']].forEach(([x, t]) => {
     if (d === 'classic') { doc.setDrawColor(120); doc.setLineWidth(.25); doc.rect(x, by, bw, bh); doc.setFillColor(...main); doc.rect(x, by, bw, 6.5, 'F'); doc.setTextColor(255); }
     else { doc.setFillColor(247, 249, 248); doc.rect(x, by, bw, bh, 'F'); doc.setFillColor(...main); doc.rect(x, by, 1.4, bh, 'F'); doc.setTextColor(...main); }
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8.2); doc.text(t, x + 4, by + 4.6);
   });
   let ty = by + 11.5; doc.setTextColor(30); l1.forEach(([s, b]) => { doc.setFont('helvetica', b ? 'bold' : 'normal'); doc.setFontSize(b ? 9.6 : 8.8); doc.text(s, M + 4, ty); ty += 4.3; });
-  ty = by + 11.5; L2.forEach(([k, v]) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.2); doc.setTextColor(110); doc.text(k, M + bw + 10, ty); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(30); doc.text(clean(v).slice(0, 44), M + bw + 38, ty); ty += 4.9; });
+  ty = by + 11.5; L2w.forEach(([k, ls]) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.2); doc.setTextColor(110); doc.text(k, M + bw + 10, ty); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(30); doc.text(ls, M + bw + 38, ty); ty += ls.length * 4.1 + 0.8; });
   if (!L2.length) { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); doc.setTextColor(150); doc.text('-', M + bw + 10, by + 11.5); }
   // items
   let y = thead(by + bh + 6); plan(y);
@@ -261,7 +263,7 @@ function build(doc, r) {
   doc.setFont('helvetica', 'italic'); doc.setFontSize(9); const nlh = r.notes ? doc.splitTextToSize(clean(r.notes), CW).length * 4.2 + 3 : 0;
   if (y + nlh + SIGN > H0 - FOOT) { foot(pages.length); doc.addPage(); head(false); y = 52; }
   if (r.notes) { doc.setFont('helvetica', 'italic'); doc.setFontSize(9); doc.setTextColor(60); const nl = doc.splitTextToSize(clean(r.notes), CW); doc.text(nl, M, y + 3); y += nl.length * 4.2 + 3; }
-  const sw = (CW - 8) / 2;
+  const sw = (CW - 8) / 2, stp = window.QPSTAMP ? QPSTAMP.src(r, c) : '';
   [[M, 'DELIVERED BY', dSig, r.dlv.name || r.driver, ''], [M + sw + 8, 'RECEIVED BY', rSig, rName, rDate]].forEach(([x, t, sig, nm, dt]) => {
     if (d === 'classic') { doc.setDrawColor(120); doc.setLineWidth(.25); doc.rect(x, y, sw, SIGN - 6); } else { doc.setDrawColor(215); doc.setLineWidth(.3); doc.rect(x, y, sw, SIGN - 6); doc.setFillColor(...main); doc.rect(x, y, sw, 1.2, 'F'); }
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8.4); doc.setTextColor(...main); doc.text(t, x + 4, y + 6);
@@ -269,7 +271,8 @@ function build(doc, r) {
     doc.setDrawColor(160); doc.line(x + 4, y + 28, x + sw - 4, y + 28);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); doc.setTextColor(60);
     doc.text(clean('Name: ' + (nm || '')), x + 4, y + 33); doc.text(clean('Date: ' + (dt ? dmy(dt) : '')), x + 4, y + 38);
-    doc.text(t === 'RECEIVED BY' ? 'Signature & stamp' : 'Signature', x + sw - 4, y + 33, { align: 'right' });
+    doc.text(t === 'RECEIVED BY' ? 'Signature & stamp' : (stp ? 'Signature & stamp' : 'Signature'), x + sw - 4, y + 33, { align: 'right' });
+    if (t === 'DELIVERED BY' && stp) QPSTAMP.pdf(doc, stp, x + sw - 20, y + 15.5, 25);
   });
   foot(total);
   return doc;

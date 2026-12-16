@@ -135,7 +135,7 @@ function vEdit(id) {
       <label class="f" style="grid-column:span 3">Address<input class="i" data-c="address" value="${esc(r.cert.address)}"></label>
       <label class="f" style="grid-column:span 2">Tank description<input class="i" data-c="tankDesc" value="${esc(r.cert.tankDesc)}" placeholder="RCC Underground Tanks (1x10000 & 1x5000gal)"></label><label class="f">Disinfectant<input class="i" data-c="disinfectant" value="${esc(r.cert.disinfectant)}"></label>
       <label class="f" style="grid-column:span 3">Observation<input class="i" data-c="observation" value="${esc(r.cert.observation)}"></label></div>
-      <p class="hint" style="margin:6px 0 0">The signature comes from ✍️ Signatures & stamps (or the water tank letterhead signature).</p></div>
+      <p class="hint" style="margin:6px 0 0">The signature comes from ✍️ Signatures & stamps (or the water tank letterhead signature).</p>${window.QPSTAMP ? QPSTAMP.toggle(r, co(r.companyId), '[ACR._cur(), window.ACRD && ACRD.queue]') : ''}</div>
 
     <div class="ps-card"><h3>Extra pages <small class="muted" style="text-transform:none;letter-spacing:0;font-weight:500">e.g. the signed work completion certificate</small></h3>
       ${(r.extras || []).map((x, i) => `<div class="ac-ex"><img data-mid="${esc(x.id)}" alt=""><input class="i" data-x="${i}" value="${esc(x.caption || '')}" placeholder="Caption (optional)" style="flex:1"><button class="btn sm ghost" data-xd="${i}">✕</button></div>`).join('')}
@@ -270,7 +270,7 @@ async function legacyPDF(r) {
     doc.splitTextToSize(`Have been cleaned & disinfected on ${dmy(cert.cleanedOn)} and does not need further cleaning & disinfection until ${dmy(cert.validUntil)}.`, W0 - 2 * M).forEach(l => { doc.text(l, M, y); y += 5.2; });
     y += 6; const sg = await signImg(c), si = await loadImg(sg);
     if (si) { const h = 16, w = Math.min(60, h * si.width / si.height); try { doc.addImage(sg, fmtOf(sg), M, y, w, h); } catch (e) { } y += h + 3; } else y += 14;
-    const st = c.stampImg && /^data:image\//.test(c.stampImg) ? c.stampImg : '';
+    const st = window.QPSTAMP ? QPSTAMP.src(r, c) : (c.stampImg && /^data:image\//.test(c.stampImg) ? c.stampImg : '');
     if (st) { try { doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: .85 })); doc.addImage(st, fmtOf(st), M + 64, y - 36, 32, 32); doc.restoreGraphicsState(); } catch (e) { } }
     doc.setFontSize(9.5); doc.text(upper(c.name).replace('SERVICES', 'SERVICE'), M, y + 2);
     // footer: contact lines and a green sweep, like the letter

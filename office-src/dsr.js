@@ -201,7 +201,7 @@ function vEdit(id) {
     <div class="ps-card"><h3>Service provider certification</h3>
       <label class="f">Certification text<textarea class="i" rows="3" data-f="certText" placeholder="${esc(autoCert(r))}">${esc(r.certText || '')}</textarea></label>
       <div class="grid g3" style="margin-top:8px">${F('License number', 'license', { ph: 'e.g. 791907' })}</div>
-      <p class="hint" style="margin:6px 0 0">Leave the text empty to use the automatic sentence shown in grey. The manager signature and company stamp come from ✍️ Signatures &amp; stamps.</p></div>
+      <p class="hint" style="margin:6px 0 0">Leave the text empty to use the automatic sentence shown in grey. The manager signature and company stamp come from ✍️ Signatures &amp; stamps.</p>${window.QPSTAMP ? QPSTAMP.toggle(r, co(r.companyId), '[DSR._cur(), DSR.queue]') : ''}</div>
   </div>
   <div class="ps-side"><div class="ps-card"><h3 style="display:flex;justify-content:space-between;align-items:center">🎨 Layout <a id="dsDef" style="font-size:11.5px;font-weight:600;color:var(--g);cursor:pointer;text-transform:none;letter-spacing:0">${designOf(r) === (defs().dsr || 'deck') ? '★ Default layout' : '☆ Make this the default'}</a></h3>
       <div class="ds-pick">${DES.map(([k, nm, s]) => `<button type="button" class="${k === designOf(r) ? 'on' : ''}" data-ds="${k}"><i class="ds-th ${k}"></i><b>${nm}</b><small>${s}</small></button>`).join('')}</div>
@@ -285,7 +285,7 @@ async function pages(r) {
   const all = []; let n = 0; r.sections.forEach(s => (s.photos || []).forEach(p => { if (p.id) all.push(Object.assign({ n: ++n, sec: s }, p)); }));
   const cov = [r.coverIds[0] || (all[0] || {}).id, r.coverIds[1] || (all[1] || {}).id];
   const cvImg = [await crop(cov[0], 66, 89.4), await crop(cov[1], 66, 89.4)];
-  const sign = await signImg(c), stamp = c.stampImg && /^data:image\//.test(c.stampImg) ? c.stampImg : '';
+  const sign = await signImg(c), stamp = window.QPSTAMP ? QPSTAMP.src(r, c) : (c.stampImg && /^data:image\//.test(c.stampImg) ? c.stampImg : '');
   const foot = (i) => `<div class="ft"><span>${esc(r.clientName || '')}  |  ${esc(r.title || 'Cleaning & Disinfection Report')}  |  ${esc(long(r.date))}</span><span>${i}</span></div>`;
   const top = (k, t) => `<div class="hd"><div><div class="k">${esc(k)}</div><h2>${esc(t)}</h2></div>${logo ? `<img class="lg" src="${logo}">` : ''}</div>`;
   const P0 = [];
@@ -337,7 +337,7 @@ const CSS = (acc, head, main) => `
 .ct .cert{position:absolute;left:12.7mm;top:39.4mm;width:313.2mm;height:114.3mm;border:.3mm solid #e1e5e2;border-radius:2mm;box-shadow:0 .8mm 3mm rgba(0,0,0,.08);padding:7mm 10mm}
 .ct .cert p{margin:0;font-size:10pt;line-height:1.55;max-width:292mm}.ct .cert .cg{display:grid;grid-template-columns:155mm 86mm 1fr;margin-top:10mm}.ct .cert small{display:block;font-size:6.8pt;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:${acc}}
 .ct .cert .cn2{display:block;font-size:10.5pt;margin-top:2mm;max-width:140mm;color:${head}}.ct .cert .lic{display:block;font-size:14pt;margin-top:2mm}.ct .cert .sg{height:29mm;display:flex;align-items:center}.ct .cert .sg img{max-height:27mm;max-width:76mm}.ct .cert .ln{display:block;width:74mm;border-top:.4mm solid #c6c9cc;margin-top:1mm}
-.ct .cert .sp{height:30mm;display:flex;align-items:center}.ct .cert .sp img{height:30mm;width:30mm;object-fit:contain}`;
+.ct .cert .sp{height:30mm;display:flex;align-items:center}.ct .cert .sp img{height:30mm;width:auto}`;
 
 /* ---------- isolated frame for the preview and the PDF ---------- */
 function frame(P, css, box, k) {

@@ -25,7 +25,7 @@
   async function data(r, d) {
     const h = H(), c = h.co(r.companyId), L = (S().wtc && S().wtc.lh && S().wtc.lh[c.id]) || {};
     const head = d === 'classic' ? await h.headImg(c.id) : '';
-    const sign = await h.signImg(c), stamp = c.stampImg && /^data:image\//.test(c.stampImg) ? c.stampImg : '';
+    const sign = await h.signImg(c), stamp = window.QPSTAMP ? QPSTAMP.src(r, c) : (c.stampImg && /^data:image\//.test(c.stampImg) ? c.stampImg : '');
     const foot = (L.footLines || [c.address, c.phone, c.email, c.website].filter(Boolean).join('\n')).split('\n').filter(Boolean).slice(0, 5);
     const G = r.show.photos !== false ? r.groups.filter(g => g.before || g.after || g.title) : [];
     const pw = d === 'classic' ? 87.9 : 84, ph = d === 'classic' ? 92 : 78;
@@ -175,7 +175,7 @@
 .acd-classic .ce{font-size:9.5pt}.acd-classic .ce .dr{display:flex;justify-content:space-between;margin-top:8mm}
 .acd-classic .ce h2{text-align:center;font-size:13pt;margin:14mm 0 0}.acd-classic .ce h3{text-align:center;font-weight:400;font-size:9.5pt;margin:11mm 0 0}.acd-classic .ce .to{margin:11mm 0 9mm}
 .acd-classic .ce table{margin:6mm 0 3mm;border-collapse:collapse}.acd-classic .ce td{padding:0 0 3.6mm}.acd-classic .ce td:first-child{width:48mm}
-.acd-classic .ce .st{font-weight:700;margin:3mm 0 5mm}.acd-classic .ce .sg{position:relative}.acd-classic .sig{height:16mm;max-width:60mm;object-fit:contain}.acd-classic .stp{position:absolute;left:64mm;top:-18mm;width:32mm;height:32mm;opacity:.85}.acd-classic .ce .sg b{display:block;margin-top:2mm}
+.acd-classic .ce .st{font-weight:700;margin:3mm 0 5mm}.acd-classic .ce .sg{position:relative}.acd-classic .sig{height:16mm;max-width:60mm;object-fit:contain}.acd-classic .stp{position:absolute;left:64mm;top:-18mm;width:32mm;height:auto;opacity:.85}.acd-classic .ce .sg b{display:block;margin-top:2mm}
 .acd-classic .ft{position:absolute;left:18mm;top:226mm;font-size:7.5pt;color:#464646;line-height:1.55}
 .acd-classic .sw{position:absolute;left:18mm;bottom:12.4mm;width:179.9mm;height:30mm;display:block}
 .acp .ex{padding:16mm 18mm;text-align:center}.acp .ex img{max-width:100%;max-height:228mm;margin:0 auto}.acp .ex p{font-size:9pt;color:#555;margin:3mm 0 0}
@@ -198,7 +198,7 @@
 .acp .ce h2{margin:10mm 0 0;font-size:26pt;text-align:center;font-weight:800}.acp .ce h3{margin:1mm 0 0;text-align:center;font-size:12pt;font-weight:600}.acp .ce .to{margin:9mm 0 3mm;font-weight:700;text-transform:uppercase;letter-spacing:.8px;font-size:9pt}
 .acp .ce table{width:100%;border-collapse:collapse;margin:4mm 0 6mm}.acp .ce td{padding:2.4mm 3.2mm;border-bottom:.3mm solid #e6e9e7;vertical-align:top}.acp .ce td:first-child{width:40mm;font-weight:700;font-size:8.6pt;text-transform:uppercase;letter-spacing:.5px}
 .acp .ce .st{padding:4mm 5mm;border-radius:2.4mm;font-size:10.4pt}
-.acp .ce .sg{margin-top:9mm;width:110mm;position:relative}.acp .ce .sl{height:24mm;border-bottom:.3mm solid #9aa19c;width:68mm}.acp .ce .sig{position:absolute;left:0;bottom:1mm;height:20mm;max-width:58mm;object-fit:contain}.acp .ce .stp{position:absolute;left:74mm;top:4mm;width:32mm;height:32mm;opacity:.9}
+.acp .ce .sg{margin-top:9mm;width:110mm;position:relative}.acp .ce .sl{height:24mm;border-bottom:.3mm solid #9aa19c;width:68mm;position:relative}.acp .ce .sig{position:absolute;left:0;bottom:1mm;height:20mm;max-width:58mm;object-fit:contain}.acp .ce .stp{position:absolute;left:74mm;top:-4mm;width:30mm;height:auto;opacity:.9}
 .acp .ce .sg b{display:block;margin-top:2.4mm;font-size:10pt;max-width:68mm}.acp .ce .sg small{color:#6b7378;font-size:8.4pt}
 .acp.expg .ex{padding:0}.acp.expg .ex img{max-height:200mm}
 .acp .cv{display:flex;flex-direction:column;height:100%}.acp .cv .top{display:flex;align-items:center;gap:4mm;padding:10mm 16mm}.acp .cv .top img{width:19mm;height:19mm;object-fit:contain;background:#fff;border-radius:50%;padding:.8mm}.acp .cv .top b{display:block;font-size:14pt}.acp .cv .top small{display:block;font-size:8.4pt;margin-top:.6mm}

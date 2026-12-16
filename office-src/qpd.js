@@ -156,6 +156,7 @@ css.textContent = `
 .dz-el .ztot{margin:4mm auto 0;display:flex;align-items:center;gap:5mm;border-top:.4mm solid var(--ca);border-bottom:.4mm solid var(--ca);padding:2mm 6mm;font-size:10pt}.dz-el .ztot b{font-size:14pt;color:var(--cc)}
 .dz-el .rm{text-align:center;font-size:8.6pt;color:#56606c;margin-top:2mm}
 .dz-el .sg{margin-top:auto;display:grid;grid-template-columns:1fr 30mm 1fr;gap:8mm;align-items:end;padding-top:5mm}
+.dz-el .seal.stp{background:none;border:0;box-shadow:none}.dz-el .seal.stp img{width:30mm;height:auto;opacity:.92}.dz-el .seal.stp:before{display:none}
 .dz-el .sg .s{text-align:center}.dz-el .sg .s img{max-height:15mm;max-width:55mm;object-fit:contain;display:block;margin:0 auto}.dz-el .sg .s .l{border-top:.3mm solid #444;padding-top:1mm;font-weight:700;font-size:8.6pt}.dz-el .sg .s small{display:block;font-weight:400;color:#56606c}
 .dz-el .seal{width:28mm;height:28mm;border-radius:50%;border:.7mm solid var(--ca);display:flex;align-items:center;justify-content:center;text-align:center;color:var(--ca);font-weight:800;font-size:7pt;letter-spacing:1px;position:relative}
 .dz-el .seal:before{content:'';position:absolute;inset:1.4mm;border-radius:50%;border:.3mm dashed var(--ca)}
@@ -359,7 +360,7 @@ const certDesigns = {
     ${ct.remarks ? `<div class="rm"><b>Remarks:</b> ${v(ct.remarks)}</div>` : ''}
     ${ct.confirm ? `<div class="cf">${v(ct.confirm)}</div>` : ''}
     <div class="sg"><div class="s">${ct.customerSign ? `<img src="${ct.customerSign}">` : '<div style="height:15mm"></div>'}<div class="l">Customer's signature<small>${v(ct.customerName) || '&nbsp;'}</small></div></div>
-      <div class="seal"><div><b>${esc((c.initials || 'OK').slice(0, 3))}</b>VERIFIED</div></div>
+      ${(window.QPSTAMP ? QPSTAMP.src(ct, c) : '') ? `<div class="seal stp"><img src="${(window.QPSTAMP ? QPSTAMP.src(ct, c) : '')}" alt=""></div>` : `<div class="seal"><div><b>${esc((c.initials || 'OK').slice(0, 3))}</b>VERIFIED</div></div>`}
       <div class="s">${ct.repSign ? `<img src="${ct.repSign}">` : '<div style="height:15mm"></div>'}<div class="l">Authorised signatory<small>${v(ct.repName) || esc(c.name)}</small></div></div></div>
     <div class="ft">${esc(c.address || '')}${c.phone ? ' · ' + esc(c.phone) : ''}${c.email ? ' · ' + esc(c.email) : ''}${c.ntn ? ' · ' + esc(c.taxIdLabel || 'TRN') + ' ' + esc(c.ntn) : ''}</div>
     </div></div></div>`;
@@ -383,7 +384,7 @@ const certDesigns = {
     ${ct.remarks ? `<p style="font-size:8.6pt;color:#56606c;margin:2mm 0 0"><b>Remarks:</b> ${v(ct.remarks)}</p>` : ''}
     ${ct.confirm ? `<div class="cf">${v(ct.confirm)}</div>` : ''}
     <div class="sg"><div class="s"><h4>Customer</h4>${ct.customerSign ? `<img src="${ct.customerSign}">` : ''}<div class="l">${v(ct.customerName) || 'Name &amp; signature'}</div></div>
-      <div class="s"><h4>${esc(c.name)}</h4>${ct.repSign ? `<img src="${ct.repSign}">` : ''}<div class="l">${v(ct.repName) || 'Representative'}</div></div></div>
+      <div class="s" style="position:relative${window.QPSTAMP && QPSTAMP.src(ct, c) ? ';min-height:38mm' : ''}"><h4>${esc(c.name)}</h4>${ct.repSign ? `<img src="${ct.repSign}">` : ''}${window.QPSTAMP ? QPSTAMP.html((window.QPSTAMP ? QPSTAMP.src(ct, c) : ''), 'right:3mm;bottom:3mm;width:22mm') : ''}<div class="l">${v(ct.repName) || 'Representative'}</div></div></div>
     </div><div class="ftb"><span>${esc(c.name)}</span><span>${v(ct.no)}${ct.jobNo ? ' · Job ' + v(ct.jobNo) : ''}</span></div></div>`;
   },
   minimal(ct) {
@@ -404,7 +405,7 @@ const certDesigns = {
     ${ct.remarks ? `<p style="font-size:8.6pt;color:#6b7684">${v(ct.remarks)}</p>` : ''}
     ${ct.confirm ? `<p style="font-size:8.6pt;color:#6b7684;font-style:italic;margin-top:5mm">${v(ct.confirm)}</p>` : ''}
     <div class="sg"><div>${ct.customerSign ? `<img src="${ct.customerSign}">` : '<div style="height:14mm"></div>'}<div class="l">Customer<small>${v(ct.customerName) || '&nbsp;'}</small></div></div>
-      <div>${ct.repSign ? `<img src="${ct.repSign}">` : '<div style="height:14mm"></div>'}<div class="l">For ${esc(c.name)}<small>${v(ct.repName) || '&nbsp;'}</small></div></div></div>
+      <div style="position:relative">${ct.repSign ? `<img src="${ct.repSign}">` : '<div style="height:14mm"></div>'}${window.QPSTAMP ? QPSTAMP.html((window.QPSTAMP ? QPSTAMP.src(ct, c) : ''), 'right:2mm;bottom:9mm;width:24mm') : ''}<div class="l">For ${esc(c.name)}<small>${v(ct.repName) || '&nbsp;'}</small></div></div></div>
     <div class="ft"><span>${esc(c.name)}</span><span>${v(ct.no)}</span></div></div>`;
   }
 };

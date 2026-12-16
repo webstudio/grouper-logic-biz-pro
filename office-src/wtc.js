@@ -149,6 +149,7 @@ function vEdit(id) {
 
     <div class="ps-card"><h3>Terms & conditions</h3>${r.terms.map((t, i) => `<div class="wt-li"><span style="padding-top:9px;font-weight:800">${i + 1}.</span><input class="i" data-tk="${i}" value="${esc(t.k)}" style="max-width:240px;font-weight:700"><input class="i" data-tv="${i}" value="${esc(t.v)}"><button onclick="WTC.rmTerm(${i})">✕</button></div>`).join('')}<button class="btn sm" onclick="WTC.addTerm()">＋ Add term</button></div>
 
+    <div class="ps-card"><h3>Company stamp</h3>${window.QPSTAMP ? QPSTAMP.toggle(r, co(r.companyId), '[WTC._cur(), null]') : ''}</div>
     <div class="ps-card"><h3>Help desk</h3><textarea class="i" data-f="help" rows="3">${esc(r.help)}</textarea><p class="hint" style="margin:6px 0 0">Head office and Managing Director numbers come from ⚙️ Letterhead & signature.</p></div>
   </div>
   <div class="ps-side"><div class="ps-card"><h3>Status</h3><select class="i" data-f="status">${['Draft', 'Sent', 'Accepted', 'Rejected'].map(s => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
@@ -318,9 +319,11 @@ async function buildPDF0(r, forceDesign) {
     String(r.intro || '').split(/\n\s*\n/).forEach(pp => { para(pp, { lh: LHT * 1.12 }); y += 3.5; });
     y += 4; need(34);
     font(0, BODY); doc.text('Sincerely Yours,', L, y); y += 3;
+    const sy0 = y, stp = window.QPSTAMP ? QPSTAMP.src(r, c) : '';
     if (sign) { const ss = await imgSize(sign); const sh = 11, sw = Math.min(45, sh * ss[0] / (ss[1] || 1)); try { doc.addImage(sign, sign.includes('image/png') ? 'PNG' : 'JPEG', L, y, sw, sh); } catch (e) { } y += sh + 4; } else y += 13;
     font(1, BODY); doc.text(LH.signName || '', L, y); y += LHT; font(0, BODY, MUTE); doc.text(LH.signTitle || '', L, y);
     if (c.name) { y += LHT; doc.text(c.name, L, y); }
+    if (stp) QPSTAMP.pdf(doc, stp, L + 98, sy0 + 12, 28);
   };
   const box = (x, yy, w, h, title, rows, col) => {
     doc.setFillColor(...tint(col, 0.92)); doc.setDrawColor(...tint(col, 0.6)); doc.setLineWidth(0.25); doc.roundedRect(x, yy, w, h, 1.5, 1.5, 'FD');

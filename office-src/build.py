@@ -1,7 +1,7 @@
 s=open('/home/claude/biz/v21_before_acct.html').read()
 mk="<script>\n/* ================= Sidebar menu grouped under headings ================= */"
 assert s.count(mk)==1
-js=''.join("<script>\n"+open('/home/claude/work/'+f).read()+"\n</script>\n" for f in ['acc.js','acc2.js','acc3.js','cstmt.js','psr.js','wtc_imgs.js','wtc.js','acr.js','acrd.js','dsr.js','sir.js','do.js','comp.js','vendors.js','support_local.js','credit.js','qrgen.js','esign.js','send.js','brandfix.js','addr.js','psrpv.js','lh.js','rsign.js'])
+js=''.join("<script>\n"+open('/home/claude/work/'+f).read()+"\n</script>\n" for f in ['acc.js','acc2.js','acc3.js','cstmt.js','psr.js','wtc_imgs.js','wtc.js','acr.js','acrd.js','dsr.js','sir.js','do.js','comp.js','vendors.js','support_local.js','credit.js','qrgen.js','esign.js','send.js','brandfix.js','addr.js','psrpv.js','lh.js','rsign.js','stamp.js'])
 s=s.replace(mk,js+mk)
 a="  ['Accounts & Stock', ['invoices', 'finance', 'rep_fin', 'inventory', 'rep_inv']],\n"
 assert s.count(a)==1
@@ -45,6 +45,28 @@ JR = [
 ]
 for a, b, n in JR:
     assert s.count(a) == n, ('JR', s.count(a), a[:60])
+    s = s.replace(a, b)
+# ---- company stamp on reports + long company names in signature boxes (certificate, inspection) ----
+ST = [
+  ("  y += 4; const SH = 34; if (y + SH > 287) { doc.addPage(); y = 16; }",
+   "  y += 4; doc.setFont('helvetica', 'bold'); let lfs = 8.8; const labT = clean(c.name) + ' Representative'; doc.setFontSize(lfs); let lab = doc.splitTextToSize(labT, CW / 4 - 6);\n  while (lab.length > 2 && lfs > 7) { lfs -= 0.3; doc.setFontSize(lfs); lab = doc.splitTextToSize(labT, CW / 4 - 6); }\n  const labH = lab.length * lfs * 0.42; const SH = 30 + labH; if (y + SH > 287) { doc.addPage(); y = 16; }"),
+  ("  const ly = y + SH - 8; doc.setDrawColor(60);", "  const ly = y + SH - labH - 2.5; doc.setDrawColor(60);"),
+  ("  doc.text(doc.splitTextToSize(clean(c.name) + ' Representative', q2 - 6), rx + q2 / 2, ly + 4, { align: 'center' }); doc.text('Signature', rx + q2 * 1.5, ly + 4, { align: 'center' });",
+   "  doc.setFontSize(lfs); doc.text(lab, rx + q2 / 2, ly + 3.6, { align: 'center' }); doc.setFontSize(8.8); doc.text('Signature', rx + q2 * 1.5, ly + 3.6, { align: 'center' });"),
+  ("  if (ct.repSign) img(ct.repSign, rx + q2 * 1.5, ly - 15, q2 - 8, 14);",
+   "  if (window.QPSTAMP) QPSTAMP.pdf(doc, QPSTAMP.src(ct, c), rx + q2 + 12, ly - 10.5, 24);\n  if (ct.repSign) img(ct.repSign, rx + q2 * 1.5, ly - 15, q2 - 8, 14);"),
+  ("${sig('customerSign', \"Customer's signature\")}${sig('repSign', 'Representative signature')}</div>",
+   "${sig('customerSign', \"Customer's signature\")}${sig('repSign', 'Representative signature')}</div>${window.QPSTAMP ? QPSTAMP.toggle(CERT._cur(), QPX.co(CERT._cur().companyId), '[CERT._cur(), CERT._preview]') : ''}"),
+  # inspection: HTML sign-off (classic / modern / corporate / minimal) and the PDF drawn page
+  ("<tr><td>Signature:</td><td>${sg(pr.signId)}</td></tr></table>\n",
+   "<tr><td>Signature:</td><td style=\"position:relative\">${sg(pr.signId)}${window.QPSTAMP ? QPSTAMP.html(QPSTAMP.src(r, c), 'left:52mm;top:-7mm;width:28mm') : ''}</td></tr></table>\n"),
+  ("      await block('Prepared and submitted by:', pr); y += 26;",
+   "      const ys = y; await block('Prepared and submitted by:', pr); if (window.QPSTAMP) QPSTAMP.pdf(doc, QPSTAMP.src(r, QPX.co(r.companyId)), L + 105, ys + 26, 30); y += 26;"),
+  ("    <p class=\"hint\">Leave the approval empty — the client signs it. When they return it signed, fill it in and set status to Approved.</p></div>",
+   "    <p class=\"hint\">Leave the approval empty — the client signs it. When they return it signed, fill it in and set status to Approved.</p>${window.QPSTAMP ? QPSTAMP.toggle(r, QPX.co(r.companyId), '[INSP._cur(), INSP._preview]') : ''}</div>"),
+]
+for a, b in ST:
+    assert s.count(a) == 1, ('ST', s.count(a), a[:70])
     s = s.replace(a, b)
 for a, b in FIT:
     assert s.count(a) == 1, ('FIT', s.count(a), a[:60])
@@ -189,7 +211,7 @@ IX = [
  ("    <div class=\"ip-sub\">Submitted By,<br>${esc(c.name).toUpperCase().replace(' & TANKS CLEANING SERVICES', ' & Tanks Cleaning Services')}</div>`));",
   "    <div class=\"ip-sub\">Submitted By,<br>${esc(c.name).toUpperCase().replace(' & TANKS CLEANING SERVICES', ' & Tanks Cleaning Services')}</div>${cvx}`, 'cvpg'));"),
  ("${sg(ap.signId)}</td></tr></table></div>`));",
-  "${sg(ap.signId)}</td></tr></table></div><div class=\"ipx-sg\">${[['Prepared and submitted by', pr], [fill(ap.label, v) || 'Approved by', ap]].map(([t, o]) => `<div class=\"c\"><h4>${esc(t)}</h4><div class=\"s\">${sg(o.signId)}</div><table><tr><td>Name</td><td>${esc(o.name || '')}</td></tr><tr><td>Position</td><td>${esc(o.position || '')}</td></tr><tr><td>Date</td><td>${o.date ? esc(o.date.split('-').reverse().join('/')) : ''}</td></tr></table></div>`).join('')}</div>`));"),
+  "${sg(ap.signId)}</td></tr></table></div><div class=\"ipx-sg\">${[['Prepared and submitted by', pr], [fill(ap.label, v) || 'Approved by', ap]].map(([t, o]) => `<div class=\"c\"><h4>${esc(t)}</h4><div class=\"s\" style=\"position:relative\">${sg(o.signId)}${o === pr && window.QPSTAMP ? QPSTAMP.html(QPSTAMP.src(r, c), 'right:2mm;top:1mm;width:24mm') : ''}</div><table><tr><td>Name</td><td>${esc(o.name || '')}</td></tr><tr><td>Position</td><td>${esc(o.position || '')}</td></tr><tr><td>Date</td><td>${o.date ? esc(o.date.split('-').reverse().join('/')) : ''}</td></tr></table></div>`).join('')}</div>`));"),
  ("  flush();\n  return out.join('');\n}\nconst mediaIds = (r) =>", "  flush();\n  return out.join('').replace(/__NP__/g, n);\n}\nconst mediaIds = (r) =>"),
 ]
 for a, b in IX:

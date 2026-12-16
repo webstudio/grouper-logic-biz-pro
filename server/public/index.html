@@ -34918,7 +34918,7 @@ function vEdit(id) {
       ${F('Remarks (optional)', 'remarks', { span: 2 })}
       ${F('Confirmation text', 'confirm', { ta: 1, rows: 2, span: 2 })}
       ${F("Customer's name", 'customerName')}${F('Representative name', 'repName', { list: 'ceTm' })}
-      ${sig('customerSign', "Customer's signature")}${sig('repSign', 'Representative signature')}</div>
+      ${sig('customerSign', "Customer's signature")}${sig('repSign', 'Representative signature')}</div>${window.QPSTAMP ? QPSTAMP.toggle(CERT._cur(), QPX.co(CERT._cur().companyId), '[CERT._cur(), CERT._preview]') : ''}
       <datalist id="ceTm">${S().team.map(m => `<option value="${esc(m.name)}">`).join('')}</datalist>
       <p class="hint">Hand the phone or tablet to the client to sign on screen, or print it and sign on paper. Set status to <b>Signed / Final</b> once signed.</p></div>
   </div>
@@ -35072,19 +35072,22 @@ function buildPDF0(ct) {
   row([{ w: 62, t: 'TOTAL CHARGES (' + curLabel(ct) + ')', lbl: 1 }, { w: CW - 62, t: num(ct.total) ? X.fmt(ct.total) : (ct.total || '') }]);
   if (ct.remarks) { y += 4; doc.setFontSize(9); doc.setTextColor(40); doc.setFont('helvetica', 'bold'); doc.text('Remarks:', M, y); doc.setFont('helvetica', 'normal'); const l = doc.splitTextToSize(clean(ct.remarks), CW - 18); doc.text(l, M + 16, y); y += l.length * LH - 2; }
   // signatures
-  y += 4; const SH = 34; if (y + SH > 287) { doc.addPage(); y = 16; }
+  y += 4; doc.setFont('helvetica', 'bold'); let lfs = 8.8; const labT = clean(c.name) + ' Representative'; doc.setFontSize(lfs); let lab = doc.splitTextToSize(labT, CW / 4 - 6);
+  while (lab.length > 2 && lfs > 7) { lfs -= 0.3; doc.setFontSize(lfs); lab = doc.splitTextToSize(labT, CW / 4 - 6); }
+  const labH = lab.length * lfs * 0.42; const SH = 30 + labH; if (y + SH > 287) { doc.addPage(); y = 16; }
   doc.setDrawColor(...col); doc.rect(M, y, CW / 2, SH); doc.rect(M + CW / 2, y, CW / 2, SH);
   doc.setFont('helvetica', 'bold'); doc.setFontSize(8.8); doc.setTextColor(25); doc.text(doc.splitTextToSize(clean(ct.confirm), CW / 2 - 6), M + 3, y + 5);
   const img = (src, x, yy, maxW, maxH) => { try { const p = doc.getImageProperties(src), r = Math.min(maxW / p.width, maxH / p.height); const w = p.width * r, h = p.height * r; doc.addImage(src, 'PNG', x - w / 2, yy + (maxH - h), w, h); } catch (e) { } };
-  const ly = y + SH - 8; doc.setDrawColor(60);
+  const ly = y + SH - labH - 2.5; doc.setDrawColor(60);
   doc.line(M + 8, ly, M + CW / 2 - 8, ly); doc.setFontSize(8.8); doc.text("Customer's Signature", M + CW / 4, ly + 4, { align: 'center' });
   if (ct.customerName) { doc.setFont('helvetica', 'normal'); doc.setFontSize(8); doc.text(clean(ct.customerName), M + CW / 4, ly + 7.4, { align: 'center' }); }
   if (ct.customerSign) img(ct.customerSign, M + CW / 4, ly - 15, 55, 14);
   const rx = M + CW / 2, q2 = CW / 4;
   doc.setFont('helvetica', 'bold'); doc.setFontSize(8.8);
   doc.line(rx + 4, ly, rx + q2 - 3, ly); doc.line(rx + q2 + 3, ly, rx + CW / 2 - 4, ly);
-  doc.text(doc.splitTextToSize(clean(c.name) + ' Representative', q2 - 6), rx + q2 / 2, ly + 4, { align: 'center' }); doc.text('Signature', rx + q2 * 1.5, ly + 4, { align: 'center' });
+  doc.setFontSize(lfs); doc.text(lab, rx + q2 / 2, ly + 3.6, { align: 'center' }); doc.setFontSize(8.8); doc.text('Signature', rx + q2 * 1.5, ly + 3.6, { align: 'center' });
   if (ct.repName) { doc.setFont('helvetica', 'normal'); doc.setFontSize(10); doc.setTextColor(...ink); doc.text(clean(ct.repName), rx + q2 / 2, ly - 2, { align: 'center' }); }
+  if (window.QPSTAMP) QPSTAMP.pdf(doc, QPSTAMP.src(ct, c), rx + q2 + 12, ly - 10.5, 24);
   if (ct.repSign) img(ct.repSign, rx + q2 * 1.5, ly - 15, q2 - 8, 14);
   doc.setFontSize(7); doc.setTextColor(150); doc.text(clean(c.name + ' - ' + ct.no + (ct.jobNo ? ' - Job ' + ct.jobNo : '')), W / 2, 292, { align: 'center' });
   return doc;
@@ -36992,8 +36995,8 @@ function pagesHTML(r) {
       flush();
       const sg = (id) => id && MEDIA[id] ? `<img src="${MEDIA[id]}">` : '';
       const pr = r.prepared || {}, ap = r.approval || {};
-      out.push(page(`<div class="ip-sg"><b>Prepared and submitted by:</b><table><tr><td>Name:</td><td>${esc(pr.name)}</td></tr><tr><td>Position:</td><td>${esc(pr.position)}</td></tr><tr><td>Date:</td><td>${pr.date ? esc(pr.date.split('-').reverse().join('/')) : ''}</td></tr><tr><td>Signature:</td><td>${sg(pr.signId)}</td></tr></table>
-        <b style="margin-top:22mm">${esc(fill(ap.label, v))}</b><table><tr><td>Name:</td><td>${esc(ap.name)}</td></tr><tr><td>Position:</td><td>${esc(ap.position)}</td></tr><tr><td>Date:</td><td>${ap.date ? esc(ap.date.split('-').reverse().join('/')) : ''}</td></tr><tr><td>Signature:</td><td>${sg(ap.signId)}</td></tr></table></div><div class="ipx-sg">${[['Prepared and submitted by', pr], [fill(ap.label, v) || 'Approved by', ap]].map(([t, o]) => `<div class="c"><h4>${esc(t)}</h4><div class="s">${sg(o.signId)}</div><table><tr><td>Name</td><td>${esc(o.name || '')}</td></tr><tr><td>Position</td><td>${esc(o.position || '')}</td></tr><tr><td>Date</td><td>${o.date ? esc(o.date.split('-').reverse().join('/')) : ''}</td></tr></table></div>`).join('')}</div>`));
+      out.push(page(`<div class="ip-sg"><b>Prepared and submitted by:</b><table><tr><td>Name:</td><td>${esc(pr.name)}</td></tr><tr><td>Position:</td><td>${esc(pr.position)}</td></tr><tr><td>Date:</td><td>${pr.date ? esc(pr.date.split('-').reverse().join('/')) : ''}</td></tr><tr><td>Signature:</td><td style="position:relative">${sg(pr.signId)}${window.QPSTAMP ? QPSTAMP.html(QPSTAMP.src(r, c), 'left:52mm;top:-7mm;width:28mm') : ''}</td></tr></table>
+        <b style="margin-top:22mm">${esc(fill(ap.label, v))}</b><table><tr><td>Name:</td><td>${esc(ap.name)}</td></tr><tr><td>Position:</td><td>${esc(ap.position)}</td></tr><tr><td>Date:</td><td>${ap.date ? esc(ap.date.split('-').reverse().join('/')) : ''}</td></tr><tr><td>Signature:</td><td>${sg(ap.signId)}</td></tr></table></div><div class="ipx-sg">${[['Prepared and submitted by', pr], [fill(ap.label, v) || 'Approved by', ap]].map(([t, o]) => `<div class="c"><h4>${esc(t)}</h4><div class="s" style="position:relative">${sg(o.signId)}${o === pr && window.QPSTAMP ? QPSTAMP.html(QPSTAMP.src(r, c), 'right:2mm;top:1mm;width:24mm') : ''}</div><table><tr><td>Name</td><td>${esc(o.name || '')}</td></tr><tr><td>Position</td><td>${esc(o.position || '')}</td></tr><tr><td>Date</td><td>${o.date ? esc(o.date.split('-').reverse().join('/')) : ''}</td></tr></table></div>`).join('')}</div>`));
     }
   });
   flush();
@@ -37087,7 +37090,7 @@ async function buildPDF0(r) {
       const block = async (title, o) => { doc.setFont('helvetica', 'bold'); doc.setFontSize(11); doc.setTextColor(20); doc.text(clean(title), L, y); y += 9; doc.setFont('helvetica', 'normal');
         for (const [k, val] of [['Name:', o.name], ['Position:', o.position], ['Date:', o.date ? o.date.split('-').reverse().join('/') : '']]) { doc.text(k, L, y); doc.text(clean(val || ''), L + 30, y); y += 9; }
         doc.text('Signature:', L, y); if (o.signId && MEDIA[o.signId]) await putImg(MEDIA[o.signId], L + 30, y - 8, 45, 13); y += 9; };
-      await block('Prepared and submitted by:', pr); y += 26; await block(fill(ap.label, v), ap);
+      const ys = y; await block('Prepared and submitted by:', pr); if (window.QPSTAMP) QPSTAMP.pdf(doc, QPSTAMP.src(r, QPX.co(r.companyId)), L + 105, ys + 26, 30); y += 26; await block(fill(ap.label, v), ap);
     }
   }
   return doc;
@@ -37195,7 +37198,7 @@ function render() {
     <label class="f">Signature<div class="ip-logo">${r.prepared?.signId && MEDIA[r.prepared.signId] ? `<img src="${MEDIA[r.prepared.signId]}" style="width:110px">` : ''}<button class="btn sm" onclick="INSP.sign('prepared')">✍ Sign</button><button class="btn sm" onclick="INSP.img('prepared.signId')">⬆ Upload</button></div></label>
     ${F('Approval heading', 'approval.label', { span: 2 })}${F('Approved by – name', 'approval.name')}${F('Position', 'approval.position')}${F('Date', 'approval.date', { type: 'date' })}
     <label class="f">Client signature<div class="ip-logo">${r.approval?.signId && MEDIA[r.approval.signId] ? `<img src="${MEDIA[r.approval.signId]}" style="width:110px">` : ''}<button class="btn sm" onclick="INSP.sign('approval')">✍ Sign</button></div></label></div>
-    <p class="hint">Leave the approval empty — the client signs it. When they return it signed, fill it in and set status to Approved.</p></div>
+    <p class="hint">Leave the approval empty — the client signs it. When they return it signed, fill it in and set status to Approved.</p>${window.QPSTAMP ? QPSTAMP.toggle(r, QPX.co(r.companyId), '[INSP._cur(), INSP._preview]') : ''}</div>
   ${(r.sentLog || []).length ? `<div class="card"><h3>Sent history</h3>${r.sentLog.map(l => `<div style="font-size:13px;padding:3px 0">📤 ${new Date(l.at).toLocaleString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })} — ${esc(l.via)}</div>`).join('')}</div>` : ''}`}
   </div>${isTpl ? '<div class="ip-pv"><p class="muted">Templates are used when you create a new report. Placeholders like {company}, {site}, {month}, {year}, {staff} are filled in automatically.</p></div>' : '<div class="ip-pv"><div id="ipPv" style="transform-origin:top left"></div></div>'}</div></div>`;
   preview();
@@ -39051,7 +39054,7 @@ function vEdit(id) {
   <div class="ps-g ps-g2"><div class="ps-card"><h3>Customer</h3><p class="hint" style="margin:0 0 8px">Work mentioned above completed with my entire satisfaction.</p><canvas class="ps-sig" id="sigC"></canvas>
       <div style="display:flex;gap:8px;margin-top:8px"><input class="i" data-f="custName" value="${esc(r.custName)}" placeholder="Customer name"><button class="btn sm" data-clr="custSignId">Clear</button></div></div>
     <div class="ps-card"><h3>Service technician</h3><p class="hint" style="margin:0 0 8px">Technician name and signature.</p><canvas class="ps-sig" id="sigT"></canvas>
-      <div style="display:flex;gap:8px;margin-top:8px"><input class="i" data-f="techName" value="${esc(r.techName)}" list="psTeamL" placeholder="Technician name"><datalist id="psTeamL">${team.map(n => `<option value="${esc(n)}">`).join('')}</datalist><button class="btn sm" data-clr="techSignId">Clear</button></div></div></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><input class="i" data-f="techName" value="${esc(r.techName)}" list="psTeamL" placeholder="Technician name"><datalist id="psTeamL">${team.map(n => `<option value="${esc(n)}">`).join('')}</datalist><button class="btn sm" data-clr="techSignId">Clear</button></div>${window.QPSTAMP ? QPSTAMP.toggle(r, co(r.companyId), '[PSR._cur(), window.PSRPV && PSRPV.draw]') : ''}</div></div>
   </div>
 
   <div class="ps-side"><div id="psDz"></div><div class="ps-card"><h3>Status</h3><select class="i" data-f="status">${['Draft', 'Completed', 'Sent'].map(s => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
@@ -39223,6 +39226,7 @@ async function buildPDF0(r) {
   const cs = (r._custSignId || await mget(r.custSignId)); if (cs) doc.addImage(cs, 'PNG', 45, y0 + 3, 46, 15);
   doc.line(L + 4, y0 + 17.5, 100, y0 + 17.5); T("Customer's Signature" + (r.custName ? ' - ' + r.custName : ''), 54, y0 + 21, { s: 9.5, a: 'center' });
   const ts = (r._techSignId || await mget(r.techSignId)); if (ts) doc.addImage(ts, 'PNG', 160, y0 + 2, 40, 13);
+  if (window.QPSTAMP) QPSTAMP.pdf(doc, QPSTAMP.src(r, c), 180, y0 + 9, 18);
   if (r.techName) { doc.setFont('times', 'italic'); doc.setFontSize(15); doc.setTextColor(...ink); doc.text(clean(r.techName), 112, y0 + 14); }
   doc.line(110, y0 + 17.5, 200, y0 + 17.5); T('Service Technician Name', 135, y0 + 21, { s: 9.5, a: 'center' }); T('Signature', 182, y0 + 21, { s: 9.5, a: 'center' });
   /* notes */
@@ -39264,7 +39268,7 @@ async function designHTML(r, d) {
       <div><h3>Recommendations</h3>${pills('recs')}</div></div>
     ${pay ? `<p style="font-size:8.6pt;margin:3mm 0 0"><b style="color:var(--cc)">Payment:</b> ${pay}</p>` : ''}
     <div class="sg"><div class="s"><h4>Customer</h4><div style="font-size:7.6pt;color:#56606c">Work mentioned above completed with my entire satisfaction.</div>${cs ? `<img src="${cs}">` : ''}<div class="l">${v(r.custName) || 'Name &amp; signature'}</div></div>
-      <div class="s"><h4>Service technician</h4>${ts ? `<img src="${ts}">` : ''}<div class="l">${v(r.techName) || 'Name &amp; signature'}</div></div></div>
+      <div class="s" style="position:relative${window.QPSTAMP && QPSTAMP.src(r, c) ? ';min-height:31mm' : ''}"><h4>Service technician</h4>${ts ? `<img src="${ts}">` : ''}${(window.QPSTAMP ? QPSTAMP.html(QPSTAMP.src(r, c), 'right:3mm;bottom:3mm;width:21mm') : '')}<div class="l">${v(r.techName) || 'Name &amp; signature'}</div></div></div>
     <h3 style="margin-top:4mm">Safety notes</h3>${notes}
     </div><div class="ftb"><span>${esc(c.name)}</span><span>Service report ${v(r.serial)}${r.date ? ' · ' + fdate(r.date) : ''}</span></div></div>`;
   }
@@ -39284,7 +39288,7 @@ async function designHTML(r, d) {
     <div class="two">${sec('Pesticide usage', `<table class="tb"><tr><th>Chemical name</th><th style="width:20mm">Qty</th><th style="width:20mm">Unit</th></tr>${(chems.length ? chems : [{}, {}]).map(x => `<tr><td>${v(x.name) || '&nbsp;'}</td><td>${v(x.qty)}</td><td>${v(x.unit)}</td></tr>`).join('')}</table>`)}${sec('Recommendations', grid('recs', 2))}</div>
     ${pay ? sec('Payment', `<div style="font-size:9pt">${pay}</div>`) : ''}
     <div class="sg"><div class="s"><h4>Customer</h4><div style="font-size:7.6pt;color:#56606c">Work mentioned above completed with my entire satisfaction.</div>${cs ? `<img src="${cs}">` : ''}<div class="l">${v(r.custName) || 'Customer\'s signature'}</div></div>
-      <div class="s"><h4>Service technician</h4>${ts ? `<img src="${ts}">` : ''}<div class="l">${v(r.techName) || 'Name &amp; signature'}</div></div></div>
+      <div class="s" style="position:relative${window.QPSTAMP && QPSTAMP.src(r, c) ? ';min-height:31mm' : ''}"><h4>Service technician</h4>${ts ? `<img src="${ts}">` : ''}${(window.QPSTAMP ? QPSTAMP.html(QPSTAMP.src(r, c), 'right:3mm;bottom:3mm;width:21mm') : '')}<div class="l">${v(r.techName) || 'Name &amp; signature'}</div></div></div>
     <div class="zs">${notes}</div>
     </div><div class="ft"><span>${esc(c.name)}</span><span>Report ${v(r.serial)}</span></div></div>`;
   }
@@ -39305,7 +39309,7 @@ async function designHTML(r, d) {
     ${sel('recs').length ? `<h3>Recommendations</h3><div class="li">${sel('recs').map(x => `<div>${esc(x)}</div>`).join('')}</div>` : ''}
     ${pay ? `<h3>Payment</h3><div style="font-size:9pt">${pay}</div>` : ''}
     <div class="sg"><div>${cs ? `<img src="${cs}">` : '<div style="height:14mm"></div>'}<div class="l">Customer — work completed to my satisfaction<small>${v(r.custName) || '&nbsp;'}</small></div></div>
-      <div>${ts ? `<img src="${ts}">` : '<div style="height:14mm"></div>'}<div class="l">Service technician<small>${v(r.techName) || '&nbsp;'}</small></div></div></div>
+      <div style="position:relative">${ts ? `<img src="${ts}">` : '<div style="height:14mm"></div>'}${(window.QPSTAMP ? QPSTAMP.html(QPSTAMP.src(r, c), 'right:3mm;bottom:3mm;width:21mm') : '')}<div class="l">Service technician<small>${v(r.techName) || '&nbsp;'}</small></div></div></div>
     <h3 style="margin-top:8mm">Safety notes</h3>${notes}
     <div class="ft"><span>${esc(c.name)}</span><span>Service report ${v(r.serial)}</span></div></div>`;
 }
@@ -39558,6 +39562,7 @@ function vEdit(id) {
 
     <div class="ps-card"><h3>Terms & conditions</h3>${r.terms.map((t, i) => `<div class="wt-li"><span style="padding-top:9px;font-weight:800">${i + 1}.</span><input class="i" data-tk="${i}" value="${esc(t.k)}" style="max-width:240px;font-weight:700"><input class="i" data-tv="${i}" value="${esc(t.v)}"><button onclick="WTC.rmTerm(${i})">✕</button></div>`).join('')}<button class="btn sm" onclick="WTC.addTerm()">＋ Add term</button></div>
 
+    <div class="ps-card"><h3>Company stamp</h3>${window.QPSTAMP ? QPSTAMP.toggle(r, co(r.companyId), '[WTC._cur(), null]') : ''}</div>
     <div class="ps-card"><h3>Help desk</h3><textarea class="i" data-f="help" rows="3">${esc(r.help)}</textarea><p class="hint" style="margin:6px 0 0">Head office and Managing Director numbers come from ⚙️ Letterhead & signature.</p></div>
   </div>
   <div class="ps-side"><div class="ps-card"><h3>Status</h3><select class="i" data-f="status">${['Draft', 'Sent', 'Accepted', 'Rejected'].map(s => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
@@ -39727,9 +39732,11 @@ async function buildPDF0(r, forceDesign) {
     String(r.intro || '').split(/\n\s*\n/).forEach(pp => { para(pp, { lh: LHT * 1.12 }); y += 3.5; });
     y += 4; need(34);
     font(0, BODY); doc.text('Sincerely Yours,', L, y); y += 3;
+    const sy0 = y, stp = window.QPSTAMP ? QPSTAMP.src(r, c) : '';
     if (sign) { const ss = await imgSize(sign); const sh = 11, sw = Math.min(45, sh * ss[0] / (ss[1] || 1)); try { doc.addImage(sign, sign.includes('image/png') ? 'PNG' : 'JPEG', L, y, sw, sh); } catch (e) { } y += sh + 4; } else y += 13;
     font(1, BODY); doc.text(LH.signName || '', L, y); y += LHT; font(0, BODY, MUTE); doc.text(LH.signTitle || '', L, y);
     if (c.name) { y += LHT; doc.text(c.name, L, y); }
+    if (stp) QPSTAMP.pdf(doc, stp, L + 98, sy0 + 12, 28);
   };
   const box = (x, yy, w, h, title, rows, col) => {
     doc.setFillColor(...tint(col, 0.92)); doc.setDrawColor(...tint(col, 0.6)); doc.setLineWidth(0.25); doc.roundedRect(x, yy, w, h, 1.5, 1.5, 'FD');
@@ -40073,7 +40080,7 @@ function vEdit(id) {
       <label class="f" style="grid-column:span 3">Address<input class="i" data-c="address" value="${esc(r.cert.address)}"></label>
       <label class="f" style="grid-column:span 2">Tank description<input class="i" data-c="tankDesc" value="${esc(r.cert.tankDesc)}" placeholder="RCC Underground Tanks (1x10000 & 1x5000gal)"></label><label class="f">Disinfectant<input class="i" data-c="disinfectant" value="${esc(r.cert.disinfectant)}"></label>
       <label class="f" style="grid-column:span 3">Observation<input class="i" data-c="observation" value="${esc(r.cert.observation)}"></label></div>
-      <p class="hint" style="margin:6px 0 0">The signature comes from ✍️ Signatures & stamps (or the water tank letterhead signature).</p></div>
+      <p class="hint" style="margin:6px 0 0">The signature comes from ✍️ Signatures & stamps (or the water tank letterhead signature).</p>${window.QPSTAMP ? QPSTAMP.toggle(r, co(r.companyId), '[ACR._cur(), window.ACRD && ACRD.queue]') : ''}</div>
 
     <div class="ps-card"><h3>Extra pages <small class="muted" style="text-transform:none;letter-spacing:0;font-weight:500">e.g. the signed work completion certificate</small></h3>
       ${(r.extras || []).map((x, i) => `<div class="ac-ex"><img data-mid="${esc(x.id)}" alt=""><input class="i" data-x="${i}" value="${esc(x.caption || '')}" placeholder="Caption (optional)" style="flex:1"><button class="btn sm ghost" data-xd="${i}">✕</button></div>`).join('')}
@@ -40208,7 +40215,7 @@ async function legacyPDF(r) {
     doc.splitTextToSize(`Have been cleaned & disinfected on ${dmy(cert.cleanedOn)} and does not need further cleaning & disinfection until ${dmy(cert.validUntil)}.`, W0 - 2 * M).forEach(l => { doc.text(l, M, y); y += 5.2; });
     y += 6; const sg = await signImg(c), si = await loadImg(sg);
     if (si) { const h = 16, w = Math.min(60, h * si.width / si.height); try { doc.addImage(sg, fmtOf(sg), M, y, w, h); } catch (e) { } y += h + 3; } else y += 14;
-    const st = c.stampImg && /^data:image\//.test(c.stampImg) ? c.stampImg : '';
+    const st = window.QPSTAMP ? QPSTAMP.src(r, c) : (c.stampImg && /^data:image\//.test(c.stampImg) ? c.stampImg : '');
     if (st) { try { doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: .85 })); doc.addImage(st, fmtOf(st), M + 64, y - 36, 32, 32); doc.restoreGraphicsState(); } catch (e) { } }
     doc.setFontSize(9.5); doc.text(upper(c.name).replace('SERVICES', 'SERVICE'), M, y + 2);
     // footer: contact lines and a green sweep, like the letter
@@ -40302,7 +40309,7 @@ window.ACR = { _cur: () => W, _h: { mget, co, headImg, signImg, TYPES, CHECK, dm
   async function data(r, d) {
     const h = H(), c = h.co(r.companyId), L = (S().wtc && S().wtc.lh && S().wtc.lh[c.id]) || {};
     const head = d === 'classic' ? await h.headImg(c.id) : '';
-    const sign = await h.signImg(c), stamp = c.stampImg && /^data:image\//.test(c.stampImg) ? c.stampImg : '';
+    const sign = await h.signImg(c), stamp = window.QPSTAMP ? QPSTAMP.src(r, c) : (c.stampImg && /^data:image\//.test(c.stampImg) ? c.stampImg : '');
     const foot = (L.footLines || [c.address, c.phone, c.email, c.website].filter(Boolean).join('\n')).split('\n').filter(Boolean).slice(0, 5);
     const G = r.show.photos !== false ? r.groups.filter(g => g.before || g.after || g.title) : [];
     const pw = d === 'classic' ? 87.9 : 84, ph = d === 'classic' ? 92 : 78;
@@ -40452,7 +40459,7 @@ window.ACR = { _cur: () => W, _h: { mget, co, headImg, signImg, TYPES, CHECK, dm
 .acd-classic .ce{font-size:9.5pt}.acd-classic .ce .dr{display:flex;justify-content:space-between;margin-top:8mm}
 .acd-classic .ce h2{text-align:center;font-size:13pt;margin:14mm 0 0}.acd-classic .ce h3{text-align:center;font-weight:400;font-size:9.5pt;margin:11mm 0 0}.acd-classic .ce .to{margin:11mm 0 9mm}
 .acd-classic .ce table{margin:6mm 0 3mm;border-collapse:collapse}.acd-classic .ce td{padding:0 0 3.6mm}.acd-classic .ce td:first-child{width:48mm}
-.acd-classic .ce .st{font-weight:700;margin:3mm 0 5mm}.acd-classic .ce .sg{position:relative}.acd-classic .sig{height:16mm;max-width:60mm;object-fit:contain}.acd-classic .stp{position:absolute;left:64mm;top:-18mm;width:32mm;height:32mm;opacity:.85}.acd-classic .ce .sg b{display:block;margin-top:2mm}
+.acd-classic .ce .st{font-weight:700;margin:3mm 0 5mm}.acd-classic .ce .sg{position:relative}.acd-classic .sig{height:16mm;max-width:60mm;object-fit:contain}.acd-classic .stp{position:absolute;left:64mm;top:-18mm;width:32mm;height:auto;opacity:.85}.acd-classic .ce .sg b{display:block;margin-top:2mm}
 .acd-classic .ft{position:absolute;left:18mm;top:226mm;font-size:7.5pt;color:#464646;line-height:1.55}
 .acd-classic .sw{position:absolute;left:18mm;bottom:12.4mm;width:179.9mm;height:30mm;display:block}
 .acp .ex{padding:16mm 18mm;text-align:center}.acp .ex img{max-width:100%;max-height:228mm;margin:0 auto}.acp .ex p{font-size:9pt;color:#555;margin:3mm 0 0}
@@ -40475,7 +40482,7 @@ window.ACR = { _cur: () => W, _h: { mget, co, headImg, signImg, TYPES, CHECK, dm
 .acp .ce h2{margin:10mm 0 0;font-size:26pt;text-align:center;font-weight:800}.acp .ce h3{margin:1mm 0 0;text-align:center;font-size:12pt;font-weight:600}.acp .ce .to{margin:9mm 0 3mm;font-weight:700;text-transform:uppercase;letter-spacing:.8px;font-size:9pt}
 .acp .ce table{width:100%;border-collapse:collapse;margin:4mm 0 6mm}.acp .ce td{padding:2.4mm 3.2mm;border-bottom:.3mm solid #e6e9e7;vertical-align:top}.acp .ce td:first-child{width:40mm;font-weight:700;font-size:8.6pt;text-transform:uppercase;letter-spacing:.5px}
 .acp .ce .st{padding:4mm 5mm;border-radius:2.4mm;font-size:10.4pt}
-.acp .ce .sg{margin-top:9mm;width:110mm;position:relative}.acp .ce .sl{height:24mm;border-bottom:.3mm solid #9aa19c;width:68mm}.acp .ce .sig{position:absolute;left:0;bottom:1mm;height:20mm;max-width:58mm;object-fit:contain}.acp .ce .stp{position:absolute;left:74mm;top:4mm;width:32mm;height:32mm;opacity:.9}
+.acp .ce .sg{margin-top:9mm;width:110mm;position:relative}.acp .ce .sl{height:24mm;border-bottom:.3mm solid #9aa19c;width:68mm;position:relative}.acp .ce .sig{position:absolute;left:0;bottom:1mm;height:20mm;max-width:58mm;object-fit:contain}.acp .ce .stp{position:absolute;left:74mm;top:-4mm;width:30mm;height:auto;opacity:.9}
 .acp .ce .sg b{display:block;margin-top:2.4mm;font-size:10pt;max-width:68mm}.acp .ce .sg small{color:#6b7378;font-size:8.4pt}
 .acp.expg .ex{padding:0}.acp.expg .ex img{max-height:200mm}
 .acp .cv{display:flex;flex-direction:column;height:100%}.acp .cv .top{display:flex;align-items:center;gap:4mm;padding:10mm 16mm}.acp .cv .top img{width:19mm;height:19mm;object-fit:contain;background:#fff;border-radius:50%;padding:.8mm}.acp .cv .top b{display:block;font-size:14pt}.acp .cv .top small{display:block;font-size:8.4pt;margin-top:.6mm}
@@ -40729,7 +40736,7 @@ function vEdit(id) {
     <div class="ps-card"><h3>Service provider certification</h3>
       <label class="f">Certification text<textarea class="i" rows="3" data-f="certText" placeholder="${esc(autoCert(r))}">${esc(r.certText || '')}</textarea></label>
       <div class="grid g3" style="margin-top:8px">${F('License number', 'license', { ph: 'e.g. 791907' })}</div>
-      <p class="hint" style="margin:6px 0 0">Leave the text empty to use the automatic sentence shown in grey. The manager signature and company stamp come from ✍️ Signatures &amp; stamps.</p></div>
+      <p class="hint" style="margin:6px 0 0">Leave the text empty to use the automatic sentence shown in grey. The manager signature and company stamp come from ✍️ Signatures &amp; stamps.</p>${window.QPSTAMP ? QPSTAMP.toggle(r, co(r.companyId), '[DSR._cur(), DSR.queue]') : ''}</div>
   </div>
   <div class="ps-side"><div class="ps-card"><h3 style="display:flex;justify-content:space-between;align-items:center">🎨 Layout <a id="dsDef" style="font-size:11.5px;font-weight:600;color:var(--g);cursor:pointer;text-transform:none;letter-spacing:0">${designOf(r) === (defs().dsr || 'deck') ? '★ Default layout' : '☆ Make this the default'}</a></h3>
       <div class="ds-pick">${DES.map(([k, nm, s]) => `<button type="button" class="${k === designOf(r) ? 'on' : ''}" data-ds="${k}"><i class="ds-th ${k}"></i><b>${nm}</b><small>${s}</small></button>`).join('')}</div>
@@ -40813,7 +40820,7 @@ async function pages(r) {
   const all = []; let n = 0; r.sections.forEach(s => (s.photos || []).forEach(p => { if (p.id) all.push(Object.assign({ n: ++n, sec: s }, p)); }));
   const cov = [r.coverIds[0] || (all[0] || {}).id, r.coverIds[1] || (all[1] || {}).id];
   const cvImg = [await crop(cov[0], 66, 89.4), await crop(cov[1], 66, 89.4)];
-  const sign = await signImg(c), stamp = c.stampImg && /^data:image\//.test(c.stampImg) ? c.stampImg : '';
+  const sign = await signImg(c), stamp = window.QPSTAMP ? QPSTAMP.src(r, c) : (c.stampImg && /^data:image\//.test(c.stampImg) ? c.stampImg : '');
   const foot = (i) => `<div class="ft"><span>${esc(r.clientName || '')}  |  ${esc(r.title || 'Cleaning & Disinfection Report')}  |  ${esc(long(r.date))}</span><span>${i}</span></div>`;
   const top = (k, t) => `<div class="hd"><div><div class="k">${esc(k)}</div><h2>${esc(t)}</h2></div>${logo ? `<img class="lg" src="${logo}">` : ''}</div>`;
   const P0 = [];
@@ -40865,7 +40872,7 @@ const CSS = (acc, head, main) => `
 .ct .cert{position:absolute;left:12.7mm;top:39.4mm;width:313.2mm;height:114.3mm;border:.3mm solid #e1e5e2;border-radius:2mm;box-shadow:0 .8mm 3mm rgba(0,0,0,.08);padding:7mm 10mm}
 .ct .cert p{margin:0;font-size:10pt;line-height:1.55;max-width:292mm}.ct .cert .cg{display:grid;grid-template-columns:155mm 86mm 1fr;margin-top:10mm}.ct .cert small{display:block;font-size:6.8pt;font-weight:800;letter-spacing:1.6px;text-transform:uppercase;color:${acc}}
 .ct .cert .cn2{display:block;font-size:10.5pt;margin-top:2mm;max-width:140mm;color:${head}}.ct .cert .lic{display:block;font-size:14pt;margin-top:2mm}.ct .cert .sg{height:29mm;display:flex;align-items:center}.ct .cert .sg img{max-height:27mm;max-width:76mm}.ct .cert .ln{display:block;width:74mm;border-top:.4mm solid #c6c9cc;margin-top:1mm}
-.ct .cert .sp{height:30mm;display:flex;align-items:center}.ct .cert .sp img{height:30mm;width:30mm;object-fit:contain}`;
+.ct .cert .sp{height:30mm;display:flex;align-items:center}.ct .cert .sp img{height:30mm;width:auto}`;
 
 /* ---------- isolated frame for the preview and the PDF ---------- */
 function frame(P, css, box, k) {
@@ -41110,7 +41117,7 @@ function vEdit(id) {
     <div class="ps-card"><h3>Sign-off</h3><div class="grid g2">
       <div><b style="font-size:13px">Prepared and submitted by</b><div class="grid g3" style="margin-top:6px">${['name', 'position', 'date'].map(k => `<label class="f">${k[0].toUpperCase() + k.slice(1)}<input class="i" ${k === 'date' ? 'type="date"' : ''} data-sg="prepared:${k}" value="${esc(r.prepared[k] || '')}"></label>`).join('')}</div>
         <div class="si-sig">${r.prepared.sig ? `<img src="${r.prepared.sig}">` : r.prepared.useCo ? '<span class="muted" style="font-size:12px">Company signature (✍️ Signatures &amp; stamps)</span>' : '<span class="muted" style="font-size:12px">No signature</span>'}</div>
-        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn sm" data-sigd="prepared">✍️ Sign</button><label class="btn sm">⬆ Upload<input type="file" accept="image/*" hidden data-sigu="prepared"></label>${r.prepared.sig ? '<button class="btn sm ghost" data-sigx="prepared">✕</button>' : ''}<label style="font-size:12px;display:flex;gap:4px;align-items:center"><input type="checkbox" data-useco ${r.prepared.useCo ? 'checked' : ''}> Use company signature</label></div></div>
+        <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap"><button class="btn sm" data-sigd="prepared">✍️ Sign</button><label class="btn sm">⬆ Upload<input type="file" accept="image/*" hidden data-sigu="prepared"></label>${r.prepared.sig ? '<button class="btn sm ghost" data-sigx="prepared">✕</button>' : ''}<label style="font-size:12px;display:flex;gap:4px;align-items:center"><input type="checkbox" data-useco ${r.prepared.useCo ? 'checked' : ''}> Use company signature</label></div>${window.QPSTAMP ? QPSTAMP.toggle(r, co(r.companyId), '[SIR._cur(), SIR.queue]') : ''}<div style="display:none"></div></div>
       <div><b style="font-size:13px">Approved by</b> <input class="i" data-sg="approved:label" value="${esc(r.approved.label || '')}" style="display:inline-block;width:200px;margin-left:6px"><div class="grid g3" style="margin-top:6px">${['name', 'position', 'date'].map(k => `<label class="f">${k[0].toUpperCase() + k.slice(1)}<input class="i" ${k === 'date' ? 'type="date"' : ''} data-sg="approved:${k}" value="${esc(r.approved[k] || '')}"></label>`).join('')}</div>
         <div class="si-sig">${r.approved.sig ? `<img src="${r.approved.sig}">` : '<span class="muted" style="font-size:12px">Signed on paper, here, or by the client in the customer app</span>'}</div>
         <div style="display:flex;gap:6px;margin-top:6px"><button class="btn sm" data-sigd="approved">✍️ Sign</button><label class="btn sm">⬆ Upload<input type="file" accept="image/*" hidden data-sigu="approved"></label>${r.approved.sig ? '<button class="btn sm ghost" data-sigx="approved">✕</button>' : ''}</div></div></div></div>
@@ -41266,8 +41273,9 @@ async function build(r) {
   const pSig = r.prepared.sig || (r.prepared.useCo ? await coSign(c) : '');
   const QS = window.QPRS ? QPRS.list(r) : [];
   const aSig = r.approved.sig || ((QS.find(s => /client|customer/i.test(s.role || '')) || {}).img || '');
-  const so = (t, o, sig) => `<div class="it so"><h4>${t}</h4><table><tr><td>Name:</td><td>${esc(o.name || '')}</td></tr><tr><td>Position:</td><td>${esc(o.position || '')}</td></tr><tr><td>Date:</td><td>${o.date ? esc(dmy(o.date)) : ''}</td></tr><tr><td>Signature:</td><td class="sig">${sig ? `<img src="${sig}">` : ''}</td></tr></table></div>`;
-  items.push({ h: so('Prepared and submitted by:', r.prepared, pSig) });
+  const stp = window.QPSTAMP ? QPSTAMP.src(r, c) : '';
+  const so = (t, o, sig, st) => `<div class="it so"><h4>${t}</h4><table><tr><td>Name:</td><td>${esc(o.name || '')}</td></tr><tr><td>Position:</td><td>${esc(o.position || '')}</td></tr><tr><td>Date:</td><td>${o.date ? esc(dmy(o.date)) : ''}</td></tr><tr><td>Signature:</td><td class="sig" style="position:relative">${sig ? `<img src="${sig}">` : ''}${st ? QPSTAMP.html(st, 'left:62mm;top:-6mm;width:28mm') : ''}</td></tr></table></div>`;
+  items.push({ h: so('Prepared and submitted by:', r.prepared, pSig, stp) });
   items.push({ h: so('Approved by: ' + esc(r.approved.label || 'Client Representative'), r.approved, aSig) });
   return { d, c, main, logo, cl, cover, items, chapters: ch, css: CSS(main, d) };
 }
@@ -41504,7 +41512,7 @@ function vEdit(id) {
       <datalist id="doUnits">${['Nos', 'Pcs', 'Set', 'Box', 'Carton', 'Bag', 'Roll', 'Kg', 'Ltr', 'Mtr', 'Sq.m', 'Lot', 'Job', 'Treatment'].map(u => `<option>${u}</option>`).join('')}</datalist>
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:4px"><button class="btn sm" data-iadd>＋ Add item</button><button class="btn sm" data-iall title="Delivered = ordered for every item">✔ Delivered = ordered</button></div></div>
     <div class="ps-card"><h3>Notes &amp; sign-off</h3><label class="f">Note above the signatures<textarea class="i" rows="2" data-f="notes">${esc(r.notes || '')}</textarea></label>
-      <div class="grid g2" style="margin-top:12px">${sigBox('dlv', 'Delivered by')}${sigBox('recv', 'Received by')}</div></div>
+      <div class="grid g2" style="margin-top:12px">${sigBox('dlv', 'Delivered by')}${sigBox('recv', 'Received by')}</div>${window.QPSTAMP ? QPSTAMP.toggle(r, co(r.companyId), '[DO._cur(), DO.queue]') : ''}</div>
   </div>
   <div class="ps-side"><div class="ps-card"><h3 style="display:flex;justify-content:space-between;align-items:center">🎨 Layout <a id="doDef" style="font-size:11.5px;font-weight:600;color:var(--g);cursor:pointer;text-transform:none;letter-spacing:0">${designOf(r) === (defs().do || 'classic') ? '★ Default layout' : '☆ Make this the default'}</a></h3>
       <div class="do-pick">${DES.map(([k, nm, s]) => `<button type="button" class="${k === designOf(r) ? 'on' : ''}" data-ds="${k}"><i class="do-th ${k}"></i><b>${nm}</b><small>${s}</small></button>`).join('')}</div>
@@ -41646,14 +41654,16 @@ function build(doc, r) {
   // deliver-to and transport boxes
   const bw = (CW - 6) / 2, L1 = [r.clientName, r.contact && 'Attn: ' + r.contact, r.phone && 'Ph: ' + r.phone, r.address, r.location].filter(Boolean), L2 = [['Vehicle no.', r.vehicle], ['Driver', r.driver], ['Driver phone', r.driverPhone], ['Delivered by', r.deliveredBy || c.name]].filter(x => x[1]);
   doc.setFontSize(8.8); const l1 = []; L1.forEach((t, i) => { doc.setFont('helvetica', i === 0 ? 'bold' : 'normal'); doc.splitTextToSize(clean(t), bw - 8).forEach(s => l1.push([s, i === 0])); });
-  const bh = Math.max(l1.length * 4.3, L2.length * 4.9) + 13;
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(9); const L2w = L2.map(([k, v]) => [k, doc.splitTextToSize(clean(v), bw - 33)]);
+  const l2h = L2w.reduce((t, [, ls]) => t + ls.length * 4.1 + 0.8, 0);
+  const bh = Math.max(l1.length * 4.3, l2h) + 13;
   [[M, 'DELIVER TO'], [M + bw + 6, 'TRANSPORT']].forEach(([x, t]) => {
     if (d === 'classic') { doc.setDrawColor(120); doc.setLineWidth(.25); doc.rect(x, by, bw, bh); doc.setFillColor(...main); doc.rect(x, by, bw, 6.5, 'F'); doc.setTextColor(255); }
     else { doc.setFillColor(247, 249, 248); doc.rect(x, by, bw, bh, 'F'); doc.setFillColor(...main); doc.rect(x, by, 1.4, bh, 'F'); doc.setTextColor(...main); }
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8.2); doc.text(t, x + 4, by + 4.6);
   });
   let ty = by + 11.5; doc.setTextColor(30); l1.forEach(([s, b]) => { doc.setFont('helvetica', b ? 'bold' : 'normal'); doc.setFontSize(b ? 9.6 : 8.8); doc.text(s, M + 4, ty); ty += 4.3; });
-  ty = by + 11.5; L2.forEach(([k, v]) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.2); doc.setTextColor(110); doc.text(k, M + bw + 10, ty); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(30); doc.text(clean(v).slice(0, 44), M + bw + 38, ty); ty += 4.9; });
+  ty = by + 11.5; L2w.forEach(([k, ls]) => { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.2); doc.setTextColor(110); doc.text(k, M + bw + 10, ty); doc.setFont('helvetica', 'bold'); doc.setFontSize(9); doc.setTextColor(30); doc.text(ls, M + bw + 38, ty); ty += ls.length * 4.1 + 0.8; });
   if (!L2.length) { doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); doc.setTextColor(150); doc.text('-', M + bw + 10, by + 11.5); }
   // items
   let y = thead(by + bh + 6); plan(y);
@@ -41669,7 +41679,7 @@ function build(doc, r) {
   doc.setFont('helvetica', 'italic'); doc.setFontSize(9); const nlh = r.notes ? doc.splitTextToSize(clean(r.notes), CW).length * 4.2 + 3 : 0;
   if (y + nlh + SIGN > H0 - FOOT) { foot(pages.length); doc.addPage(); head(false); y = 52; }
   if (r.notes) { doc.setFont('helvetica', 'italic'); doc.setFontSize(9); doc.setTextColor(60); const nl = doc.splitTextToSize(clean(r.notes), CW); doc.text(nl, M, y + 3); y += nl.length * 4.2 + 3; }
-  const sw = (CW - 8) / 2;
+  const sw = (CW - 8) / 2, stp = window.QPSTAMP ? QPSTAMP.src(r, c) : '';
   [[M, 'DELIVERED BY', dSig, r.dlv.name || r.driver, ''], [M + sw + 8, 'RECEIVED BY', rSig, rName, rDate]].forEach(([x, t, sig, nm, dt]) => {
     if (d === 'classic') { doc.setDrawColor(120); doc.setLineWidth(.25); doc.rect(x, y, sw, SIGN - 6); } else { doc.setDrawColor(215); doc.setLineWidth(.3); doc.rect(x, y, sw, SIGN - 6); doc.setFillColor(...main); doc.rect(x, y, sw, 1.2, 'F'); }
     doc.setFont('helvetica', 'bold'); doc.setFontSize(8.4); doc.setTextColor(...main); doc.text(t, x + 4, y + 6);
@@ -41677,7 +41687,8 @@ function build(doc, r) {
     doc.setDrawColor(160); doc.line(x + 4, y + 28, x + sw - 4, y + 28);
     doc.setFont('helvetica', 'normal'); doc.setFontSize(8.4); doc.setTextColor(60);
     doc.text(clean('Name: ' + (nm || '')), x + 4, y + 33); doc.text(clean('Date: ' + (dt ? dmy(dt) : '')), x + 4, y + 38);
-    doc.text(t === 'RECEIVED BY' ? 'Signature & stamp' : 'Signature', x + sw - 4, y + 33, { align: 'right' });
+    doc.text(t === 'RECEIVED BY' ? 'Signature & stamp' : (stp ? 'Signature & stamp' : 'Signature'), x + sw - 4, y + 33, { align: 'right' });
+    if (t === 'DELIVERED BY' && stp) QPSTAMP.pdf(doc, stp, x + sw - 20, y + 15.5, 25);
   });
   foot(total);
   return doc;
@@ -45561,6 +45572,49 @@ window.QPSEND = { whatsapp, last: () => last, _attachLine: withAttachLine };
 
 </script>
 <script>
+/* ================= Company stamp on reports – one switch per report =================
+   The stamp image is the company's stamp from ✍️ Signatures & stamps (c.stampImg).
+   r.stamp: true / false per report; when not set, the company's "add stamp automatically" setting decides. */
+(function () {
+  'use strict';
+  const X = window.QPX; if (!X) return;
+  const ok = (s) => typeof s === 'string' && /^data:image\//.test(s);
+  const img = (c) => (c && ok(c.stampImg)) ? c.stampImg : '';
+  const on = (r, c) => !!img(c) && (r && r.stamp !== undefined ? !!r.stamp : (c.autoStamp !== false));
+  const src = (r, c) => on(r, c) ? img(c) : '';
+  function toggle(r, c, call) {
+    const has = !!img(c);
+    return `<label class="qps-st${has ? '' : ' off'}" title="${has ? 'Show the company stamp next to the company signature' : 'Add the company stamp in ✍️ Signatures & stamps first'}">
+      <input type="checkbox" ${on(r, c) ? 'checked' : ''} ${has ? '' : 'disabled'} onchange="QPSTAMP.set(this.checked, ${call})">
+      ${has ? `<img src="${img(c)}" alt="">` : '<span class="qps-no">🔵</span>'}<span><b>Company stamp</b><small>${has ? 'Show the stamp on this report' : 'No stamp yet – <a onclick="QPX.go(\'esign\')">add it in ✍️ Signatures & stamps</a>'}</small></span></label>`;
+  }
+  // call: a JS expression string that returns [report, refreshFn]
+  let pending = null;
+  function set(v, pair) {
+    try { const [r, fn] = pair; if (!r) return; r.stamp = !!v; r.updatedAt = Date.now(); X.save(true); if (typeof fn === 'function') fn(); } catch (e) { console.warn(e); }
+  }
+  /* jsPDF: draw the stamp centred at (cx, cy), size in mm, slightly see-through */
+  function pdf(doc, s, cx, cy, size) {
+    if (!s) return;
+    try { const p = doc.getImageProperties(s), r = Math.min(size / p.width, size / p.height), w = p.width * r, h = p.height * r;
+      try { doc.saveGraphicsState(); doc.setGState(new doc.GState({ opacity: .88 })); } catch (e) { }
+      doc.addImage(s, 'PNG', cx - w / 2, cy - h / 2, w, h, undefined, 'FAST');
+      try { doc.restoreGraphicsState(); } catch (e) { }
+    } catch (e) { }
+  }
+  /* HTML: absolutely placed stamp inside a position:relative box */
+  // html2canvas ignores object-fit, so only the width is set and the height follows the stamp's own shape
+  const html = (s, style) => s ? `<img class="qps-img" src="${s}" alt="" style="position:absolute;opacity:.9;pointer-events:none;max-width:none;max-height:none;${String(style || 'right:2mm;bottom:2mm;width:26mm').replace(/(^|;)\s*height:[^;]*/g, '')};height:auto">` : '';
+  const css = document.createElement('style');
+  css.textContent = `.qps-st{display:flex;gap:10px;align-items:center;border:1px solid var(--line,#dfe3e0);border-radius:10px;padding:8px 10px;margin:10px 0 0;cursor:pointer;background:#fff}
+.qps-st input{width:18px;height:18px;accent-color:#006938;flex:none}.qps-st img{width:38px;height:38px;object-fit:contain;flex:none}.qps-st b{display:block;font-size:13px}.qps-st small{display:block;font-size:11.5px;color:#6b7378}.qps-st small a{color:#006938;text-decoration:underline;cursor:pointer}
+.qps-st.off{opacity:.8;cursor:default}.qps-no{font-size:26px;flex:none}`;
+  document.head.appendChild(css);
+  window.QPSTAMP = { img, on, src, toggle, set, pdf, html };
+})();
+
+</script>
+<script>
 /*!
  * html2canvas 1.4.1 <https://html2canvas.hertzen.com>
  * Copyright (c) 2022 Niklas von Hertzen <https://hertzen.com>
@@ -45741,6 +45795,7 @@ css.textContent = `
 .dz-el .ztot{margin:4mm auto 0;display:flex;align-items:center;gap:5mm;border-top:.4mm solid var(--ca);border-bottom:.4mm solid var(--ca);padding:2mm 6mm;font-size:10pt}.dz-el .ztot b{font-size:14pt;color:var(--cc)}
 .dz-el .rm{text-align:center;font-size:8.6pt;color:#56606c;margin-top:2mm}
 .dz-el .sg{margin-top:auto;display:grid;grid-template-columns:1fr 30mm 1fr;gap:8mm;align-items:end;padding-top:5mm}
+.dz-el .seal.stp{background:none;border:0;box-shadow:none}.dz-el .seal.stp img{width:30mm;height:auto;opacity:.92}.dz-el .seal.stp:before{display:none}
 .dz-el .sg .s{text-align:center}.dz-el .sg .s img{max-height:15mm;max-width:55mm;object-fit:contain;display:block;margin:0 auto}.dz-el .sg .s .l{border-top:.3mm solid #444;padding-top:1mm;font-weight:700;font-size:8.6pt}.dz-el .sg .s small{display:block;font-weight:400;color:#56606c}
 .dz-el .seal{width:28mm;height:28mm;border-radius:50%;border:.7mm solid var(--ca);display:flex;align-items:center;justify-content:center;text-align:center;color:var(--ca);font-weight:800;font-size:7pt;letter-spacing:1px;position:relative}
 .dz-el .seal:before{content:'';position:absolute;inset:1.4mm;border-radius:50%;border:.3mm dashed var(--ca)}
@@ -45944,7 +45999,7 @@ const certDesigns = {
     ${ct.remarks ? `<div class="rm"><b>Remarks:</b> ${v(ct.remarks)}</div>` : ''}
     ${ct.confirm ? `<div class="cf">${v(ct.confirm)}</div>` : ''}
     <div class="sg"><div class="s">${ct.customerSign ? `<img src="${ct.customerSign}">` : '<div style="height:15mm"></div>'}<div class="l">Customer's signature<small>${v(ct.customerName) || '&nbsp;'}</small></div></div>
-      <div class="seal"><div><b>${esc((c.initials || 'OK').slice(0, 3))}</b>VERIFIED</div></div>
+      ${(window.QPSTAMP ? QPSTAMP.src(ct, c) : '') ? `<div class="seal stp"><img src="${(window.QPSTAMP ? QPSTAMP.src(ct, c) : '')}" alt=""></div>` : `<div class="seal"><div><b>${esc((c.initials || 'OK').slice(0, 3))}</b>VERIFIED</div></div>`}
       <div class="s">${ct.repSign ? `<img src="${ct.repSign}">` : '<div style="height:15mm"></div>'}<div class="l">Authorised signatory<small>${v(ct.repName) || esc(c.name)}</small></div></div></div>
     <div class="ft">${esc(c.address || '')}${c.phone ? ' · ' + esc(c.phone) : ''}${c.email ? ' · ' + esc(c.email) : ''}${c.ntn ? ' · ' + esc(c.taxIdLabel || 'TRN') + ' ' + esc(c.ntn) : ''}</div>
     </div></div></div>`;
@@ -45968,7 +46023,7 @@ const certDesigns = {
     ${ct.remarks ? `<p style="font-size:8.6pt;color:#56606c;margin:2mm 0 0"><b>Remarks:</b> ${v(ct.remarks)}</p>` : ''}
     ${ct.confirm ? `<div class="cf">${v(ct.confirm)}</div>` : ''}
     <div class="sg"><div class="s"><h4>Customer</h4>${ct.customerSign ? `<img src="${ct.customerSign}">` : ''}<div class="l">${v(ct.customerName) || 'Name &amp; signature'}</div></div>
-      <div class="s"><h4>${esc(c.name)}</h4>${ct.repSign ? `<img src="${ct.repSign}">` : ''}<div class="l">${v(ct.repName) || 'Representative'}</div></div></div>
+      <div class="s" style="position:relative${window.QPSTAMP && QPSTAMP.src(ct, c) ? ';min-height:38mm' : ''}"><h4>${esc(c.name)}</h4>${ct.repSign ? `<img src="${ct.repSign}">` : ''}${window.QPSTAMP ? QPSTAMP.html((window.QPSTAMP ? QPSTAMP.src(ct, c) : ''), 'right:3mm;bottom:3mm;width:22mm') : ''}<div class="l">${v(ct.repName) || 'Representative'}</div></div></div>
     </div><div class="ftb"><span>${esc(c.name)}</span><span>${v(ct.no)}${ct.jobNo ? ' · Job ' + v(ct.jobNo) : ''}</span></div></div>`;
   },
   minimal(ct) {
@@ -45989,7 +46044,7 @@ const certDesigns = {
     ${ct.remarks ? `<p style="font-size:8.6pt;color:#6b7684">${v(ct.remarks)}</p>` : ''}
     ${ct.confirm ? `<p style="font-size:8.6pt;color:#6b7684;font-style:italic;margin-top:5mm">${v(ct.confirm)}</p>` : ''}
     <div class="sg"><div>${ct.customerSign ? `<img src="${ct.customerSign}">` : '<div style="height:14mm"></div>'}<div class="l">Customer<small>${v(ct.customerName) || '&nbsp;'}</small></div></div>
-      <div>${ct.repSign ? `<img src="${ct.repSign}">` : '<div style="height:14mm"></div>'}<div class="l">For ${esc(c.name)}<small>${v(ct.repName) || '&nbsp;'}</small></div></div></div>
+      <div style="position:relative">${ct.repSign ? `<img src="${ct.repSign}">` : '<div style="height:14mm"></div>'}${window.QPSTAMP ? QPSTAMP.html((window.QPSTAMP ? QPSTAMP.src(ct, c) : ''), 'right:2mm;bottom:9mm;width:24mm') : ''}<div class="l">For ${esc(c.name)}<small>${v(ct.repName) || '&nbsp;'}</small></div></div></div>
     <div class="ft"><span>${esc(c.name)}</span><span>${v(ct.no)}</span></div></div>`;
   }
 };

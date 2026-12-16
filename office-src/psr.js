@@ -152,7 +152,7 @@ function vEdit(id) {
   <div class="ps-g ps-g2"><div class="ps-card"><h3>Customer</h3><p class="hint" style="margin:0 0 8px">Work mentioned above completed with my entire satisfaction.</p><canvas class="ps-sig" id="sigC"></canvas>
       <div style="display:flex;gap:8px;margin-top:8px"><input class="i" data-f="custName" value="${esc(r.custName)}" placeholder="Customer name"><button class="btn sm" data-clr="custSignId">Clear</button></div></div>
     <div class="ps-card"><h3>Service technician</h3><p class="hint" style="margin:0 0 8px">Technician name and signature.</p><canvas class="ps-sig" id="sigT"></canvas>
-      <div style="display:flex;gap:8px;margin-top:8px"><input class="i" data-f="techName" value="${esc(r.techName)}" list="psTeamL" placeholder="Technician name"><datalist id="psTeamL">${team.map(n => `<option value="${esc(n)}">`).join('')}</datalist><button class="btn sm" data-clr="techSignId">Clear</button></div></div></div>
+      <div style="display:flex;gap:8px;margin-top:8px"><input class="i" data-f="techName" value="${esc(r.techName)}" list="psTeamL" placeholder="Technician name"><datalist id="psTeamL">${team.map(n => `<option value="${esc(n)}">`).join('')}</datalist><button class="btn sm" data-clr="techSignId">Clear</button></div>${window.QPSTAMP ? QPSTAMP.toggle(r, co(r.companyId), '[PSR._cur(), window.PSRPV && PSRPV.draw]') : ''}</div></div>
   </div>
 
   <div class="ps-side"><div id="psDz"></div><div class="ps-card"><h3>Status</h3><select class="i" data-f="status">${['Draft', 'Completed', 'Sent'].map(s => `<option ${r.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>
@@ -324,6 +324,7 @@ async function buildPDF0(r) {
   const cs = (r._custSignId || await mget(r.custSignId)); if (cs) doc.addImage(cs, 'PNG', 45, y0 + 3, 46, 15);
   doc.line(L + 4, y0 + 17.5, 100, y0 + 17.5); T("Customer's Signature" + (r.custName ? ' - ' + r.custName : ''), 54, y0 + 21, { s: 9.5, a: 'center' });
   const ts = (r._techSignId || await mget(r.techSignId)); if (ts) doc.addImage(ts, 'PNG', 160, y0 + 2, 40, 13);
+  if (window.QPSTAMP) QPSTAMP.pdf(doc, QPSTAMP.src(r, c), 180, y0 + 9, 18);
   if (r.techName) { doc.setFont('times', 'italic'); doc.setFontSize(15); doc.setTextColor(...ink); doc.text(clean(r.techName), 112, y0 + 14); }
   doc.line(110, y0 + 17.5, 200, y0 + 17.5); T('Service Technician Name', 135, y0 + 21, { s: 9.5, a: 'center' }); T('Signature', 182, y0 + 21, { s: 9.5, a: 'center' });
   /* notes */
@@ -365,7 +366,7 @@ async function designHTML(r, d) {
       <div><h3>Recommendations</h3>${pills('recs')}</div></div>
     ${pay ? `<p style="font-size:8.6pt;margin:3mm 0 0"><b style="color:var(--cc)">Payment:</b> ${pay}</p>` : ''}
     <div class="sg"><div class="s"><h4>Customer</h4><div style="font-size:7.6pt;color:#56606c">Work mentioned above completed with my entire satisfaction.</div>${cs ? `<img src="${cs}">` : ''}<div class="l">${v(r.custName) || 'Name &amp; signature'}</div></div>
-      <div class="s"><h4>Service technician</h4>${ts ? `<img src="${ts}">` : ''}<div class="l">${v(r.techName) || 'Name &amp; signature'}</div></div></div>
+      <div class="s" style="position:relative${window.QPSTAMP && QPSTAMP.src(r, c) ? ';min-height:31mm' : ''}"><h4>Service technician</h4>${ts ? `<img src="${ts}">` : ''}${(window.QPSTAMP ? QPSTAMP.html(QPSTAMP.src(r, c), 'right:3mm;bottom:3mm;width:21mm') : '')}<div class="l">${v(r.techName) || 'Name &amp; signature'}</div></div></div>
     <h3 style="margin-top:4mm">Safety notes</h3>${notes}
     </div><div class="ftb"><span>${esc(c.name)}</span><span>Service report ${v(r.serial)}${r.date ? ' · ' + fdate(r.date) : ''}</span></div></div>`;
   }
@@ -385,7 +386,7 @@ async function designHTML(r, d) {
     <div class="two">${sec('Pesticide usage', `<table class="tb"><tr><th>Chemical name</th><th style="width:20mm">Qty</th><th style="width:20mm">Unit</th></tr>${(chems.length ? chems : [{}, {}]).map(x => `<tr><td>${v(x.name) || '&nbsp;'}</td><td>${v(x.qty)}</td><td>${v(x.unit)}</td></tr>`).join('')}</table>`)}${sec('Recommendations', grid('recs', 2))}</div>
     ${pay ? sec('Payment', `<div style="font-size:9pt">${pay}</div>`) : ''}
     <div class="sg"><div class="s"><h4>Customer</h4><div style="font-size:7.6pt;color:#56606c">Work mentioned above completed with my entire satisfaction.</div>${cs ? `<img src="${cs}">` : ''}<div class="l">${v(r.custName) || 'Customer\'s signature'}</div></div>
-      <div class="s"><h4>Service technician</h4>${ts ? `<img src="${ts}">` : ''}<div class="l">${v(r.techName) || 'Name &amp; signature'}</div></div></div>
+      <div class="s" style="position:relative${window.QPSTAMP && QPSTAMP.src(r, c) ? ';min-height:31mm' : ''}"><h4>Service technician</h4>${ts ? `<img src="${ts}">` : ''}${(window.QPSTAMP ? QPSTAMP.html(QPSTAMP.src(r, c), 'right:3mm;bottom:3mm;width:21mm') : '')}<div class="l">${v(r.techName) || 'Name &amp; signature'}</div></div></div>
     <div class="zs">${notes}</div>
     </div><div class="ft"><span>${esc(c.name)}</span><span>Report ${v(r.serial)}</span></div></div>`;
   }
@@ -406,7 +407,7 @@ async function designHTML(r, d) {
     ${sel('recs').length ? `<h3>Recommendations</h3><div class="li">${sel('recs').map(x => `<div>${esc(x)}</div>`).join('')}</div>` : ''}
     ${pay ? `<h3>Payment</h3><div style="font-size:9pt">${pay}</div>` : ''}
     <div class="sg"><div>${cs ? `<img src="${cs}">` : '<div style="height:14mm"></div>'}<div class="l">Customer — work completed to my satisfaction<small>${v(r.custName) || '&nbsp;'}</small></div></div>
-      <div>${ts ? `<img src="${ts}">` : '<div style="height:14mm"></div>'}<div class="l">Service technician<small>${v(r.techName) || '&nbsp;'}</small></div></div></div>
+      <div style="position:relative">${ts ? `<img src="${ts}">` : '<div style="height:14mm"></div>'}${(window.QPSTAMP ? QPSTAMP.html(QPSTAMP.src(r, c), 'right:3mm;bottom:3mm;width:21mm') : '')}<div class="l">Service technician<small>${v(r.techName) || '&nbsp;'}</small></div></div></div>
     <h3 style="margin-top:8mm">Safety notes</h3>${notes}
     <div class="ft"><span>${esc(c.name)}</span><span>Service report ${v(r.serial)}</span></div></div>`;
 }
