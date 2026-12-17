@@ -1,7 +1,7 @@
 s=open('/home/claude/biz/v21_before_acct.html').read()
 mk="<script>\n/* ================= Sidebar menu grouped under headings ================= */"
 assert s.count(mk)==1
-js=''.join("<script>\n"+open('/home/claude/work/'+f).read()+"\n</script>\n" for f in ['acc.js','acc2.js','acc3.js','cstmt.js','psr.js','wtc_imgs.js','wtc.js','acr.js','acrd.js','dsr.js','sir.js','do.js','comp.js','vendors.js','support_local.js','credit.js','qrgen.js','esign.js','send.js','brandfix.js','addr.js','psrpv.js','lh.js','rsign.js','stamp.js','conn.js'])
+js=''.join("<script>\n"+open('/home/claude/work/'+f).read()+"\n</script>\n" for f in ['acc.js','acc2.js','acc3.js','cstmt.js','psr.js','wtc_imgs.js','wtc.js','acr.js','acrd.js','dsr.js','sir.js','do.js','comp.js','vendors.js','support_local.js','credit.js','qrgen.js','esign.js','send.js','brandfix.js','addr.js','psrpv.js','lh.js','rsign.js','stamp.js','conn.js','tinv.js'])
 s=s.replace(mk,js+mk)
 a="  ['Accounts & Stock', ['invoices', 'finance', 'rep_fin', 'inventory', 'rep_inv']],\n"
 assert s.count(a)==1
@@ -68,6 +68,20 @@ ST = [
 ]
 for a, b in ST:
     assert s.count(a) == 1, ('ST', s.count(a), a[:70])
+    s = s.replace(a, b)
+# ---- tax invoice (UAE format) for invoices ----
+TI = [
+  ("    if (kind === 'pdf') X.buildPDF(d).save(X.fileBase(d) + '.pdf');",
+   "    const TX = !!(window.TINV && TINV.isTax(v));\n    if (kind === 'pdf') { if (TX) return TINV.pdf(v); X.buildPDF(d).save(X.fileBase(d) + '.pdf'); }"),
+  ("      const blob = X.buildPDF(d).output('blob'), file = new File([blob], X.fileBase(d) + '.pdf', { type: 'application/pdf' });",
+   "      const blob = TX ? await TINV.blob(v) : X.buildPDF(d).output('blob'), file = new File([blob], (TX ? TINV.fileName(v) : X.fileBase(d)) + '.pdf', { type: 'application/pdf' });"),
+  ("  const v = invOf(id); if (!v) return X.go('invoices'); cur = v;", "  const v = invOf(id); if (!v) return X.go('invoices'); cur = v; window.__INVCUR = v;"),
+  ("    if (kind === 'print') X.printQuote(d);", "    if (kind === 'print') { if (TX) return TINV.pdf(v); X.printQuote(d); }"),
+  ("    <div class=\"card\"><h3>Bill To</h3><div class=\"grid g2\">${F('Client / Company', 'client.name', v.client.name, { list: 'ivClients' })}",
+   "    ${window.TINV ? TINV.card(v) : ''}<div class=\"card\"><h3>Bill To</h3><div class=\"grid g2\">${F('Client / Company', 'client.name', v.client.name, { list: 'ivClients' })}"),
+]
+for a, b in TI:
+    assert s.count(a) == 1, ('TI', s.count(a), a[:60])
     s = s.replace(a, b)
 for a, b in FIT:
     assert s.count(a) == 1, ('FIT', s.count(a), a[:60])

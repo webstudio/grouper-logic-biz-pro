@@ -18,7 +18,8 @@
     acr: { m: 'ACR', l: 'After completion report', list: () => (S().acr || {}).docs || [], no: (r) => r.no, cl: (r) => ({ clientId: r.clientId, name: r.clientName, phone: r.phone, contact: r.contact }), view: 'acredit' },
     dsr: { m: 'DSR', l: 'Disinfection report', list: () => (S().dsr || {}).docs || [], no: (r) => r.no, cl: (r) => ({ clientId: r.clientId, name: r.clientName, phone: r.phone, contact: r.contact }), view: 'dsredit' },
     do: { m: 'DO', l: 'Delivery order', list: () => (S().dos || {}).docs || [], no: (r) => r.no, cl: (r) => ({ clientId: r.clientId, name: r.clientName, phone: r.phone, contact: r.contact }), view: 'doedit' },
-    cert: { m: 'CERT', l: 'Completion certificate', list: () => S().certs || [], no: (r) => r.no, cl: (r) => r.client || {}, view: 'certedit' }
+    cert: { m: 'CERT', l: 'Completion certificate', list: () => S().certs || [], no: (r) => r.no, cl: (r) => r.client || {}, view: 'certedit' },
+    inv: { m: 'TINV', l: 'Tax invoice', list: () => S().invoices || [], no: (r) => r.no, cl: (r) => r.client || {}, view: 'invedit' }
   };
   const K = T[t];
   document.documentElement.classList.add('field');

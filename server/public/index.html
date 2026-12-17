@@ -33550,7 +33550,7 @@ function payBox(v) {
   ${['Draft', 'Cancelled'].includes(st) ? '' : `<button class="btn pri" onclick="INV.pay('${v.id}')">💵 Record payment</button>`}`;
 }
 function vEdit(id) {
-  const v = invOf(id); if (!v) return X.go('invoices'); cur = v;
+  const v = invOf(id); if (!v) return X.go('invoices'); cur = v; window.__INVCUR = v;
   const F = (label, f, val, o = {}) => `<label class="f" ${o.span ? `style="grid-column:span ${o.span}"` : ''}>${label}${o.ta ? `<textarea class="i" data-v="${f}" rows="${o.rows || 2}">${esc(val)}</textarea>` : `<input class="i" data-v="${f}" value="${esc(val ?? '')}" ${o.type ? `type="${o.type}"` : ''} ${o.list ? `list="${o.list}"` : ''} ${o.ph ? `placeholder="${esc(o.ph)}"` : ''}>`}</label>`;
   const x = info(v);
   $('#main').innerHTML = `<div class="top"><h1>🧾 ${esc(v.no)} <span class="pill ${x.st}" id="invSt" style="vertical-align:middle;font-size:12px">${stLabel[x.st]}</span> <small class="muted" style="font-size:12px;font-weight:400">✓ Saved${v.fromQuote ? ' • from ' + esc(v.fromQuote) : ''}${v.fromProposal ? ' • from ' + esc(v.fromProposal) : ''}</small></h1>
@@ -33563,7 +33563,7 @@ function vEdit(id) {
       ${F('Invoice date', 'date', v.date, { type: 'date' })}${F('Payment due in (days)', 'dueDays', v.dueDays, { type: 'number' })}${F('…or exact due date', 'dueDate', v.dueDate, { type: 'date' })}
       ${F('Reference (quotation / proposal #)', 'ref', v.ref)}${F('Client PO #', 'po', v.po || '')}${F('Subject (optional)', 'subject', v.subject, { ph: 'e.g. Supply & installation of high tunnels' })}
     </div><p class="hint">Status (Unpaid, Partially Paid, Paid, Overdue) updates automatically from payments and the due date. Use "Draft" while preparing and "Cancelled" to void an invoice.</p></div>
-    <div class="card"><h3>Bill To</h3><div class="grid g2">${F('Client / Company', 'client.name', v.client.name, { list: 'ivClients' })}${F('Contact person', 'client.contact', v.client.contact)}${F('Phone / WhatsApp', 'client.phone', v.client.phone)}${F('Email', 'client.email', v.client.email)}${F('CC Email', 'client.cc', v.client.cc || '')}${F('TRN / NTN (Tax ID)', 'client.trn', v.client.trn || '')}${F('Address', 'client.address', v.client.address, { ta: 1, span: 2 })}</div>
+    ${window.TINV ? TINV.card(v) : ''}<div class="card"><h3>Bill To</h3><div class="grid g2">${F('Client / Company', 'client.name', v.client.name, { list: 'ivClients' })}${F('Contact person', 'client.contact', v.client.contact)}${F('Phone / WhatsApp', 'client.phone', v.client.phone)}${F('Email', 'client.email', v.client.email)}${F('CC Email', 'client.cc', v.client.cc || '')}${F('TRN / NTN (Tax ID)', 'client.trn', v.client.trn || '')}${F('Address', 'client.address', v.client.address, { ta: 1, span: 2 })}</div>
       <datalist id="ivClients">${S().clients.map(c => `<option value="${esc(c.name)}">`).join('')}</datalist></div>
     <div class="card"><h3>Items</h3><div id="ivItems">${itemsEd(v)}</div>
       <div class="tot"><label class="f">Discount type<select class="i" data-v="discType"><option value="pct" ${v.discType === 'pct' ? 'selected' : ''}>Percent %</option><option value="amt" ${v.discType === 'amt' ? 'selected' : ''}>Fixed amount</option></select></label>${F('Discount', 'discVal', v.discVal, { type: 'number' })}${F('Tax label', 'taxLabel', v.taxLabel)}${F('Tax %', 'taxPct', v.taxPct, { type: 'number' })}</div>
@@ -33651,13 +33651,14 @@ async function out(kind, id) {
   const v = invOf(id); if (!v) return; X.upsertClient(v.client); X.save(true);
   const d = asDoc(v);
   try {
-    if (kind === 'pdf') X.buildPDF(d).save(X.fileBase(d) + '.pdf');
+    const TX = !!(window.TINV && TINV.isTax(v));
+    if (kind === 'pdf') { if (TX) return TINV.pdf(v); X.buildPDF(d).save(X.fileBase(d) + '.pdf'); }
     if (kind === 'word') { toast('Preparing Word document…'); await X.exportWord(d); }
     if (kind === 'excel') { toast('Preparing Excel file…'); await X.exportExcel(d); }
-    if (kind === 'print') X.printQuote(d);
+    if (kind === 'print') { if (TX) return TINV.pdf(v); X.printQuote(d); }
     if (kind === 'send' || kind === 'remind') {
       const c = co(v.companyId), msg = message(v, kind === 'remind');
-      const blob = X.buildPDF(d).output('blob'), file = new File([blob], X.fileBase(d) + '.pdf', { type: 'application/pdf' });
+      const blob = TX ? await TINV.blob(v) : X.buildPDF(d).output('blob'), file = new File([blob], (TX ? TINV.fileName(v) : X.fileBase(d)) + '.pdf', { type: 'application/pdf' });
       if (navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: v.no, text: msg }); return; } catch (e) { if (e.name === 'AbortError') return; } }
       download(blob, file.name);
       const wa = X.waNumber(v.client?.phone);
@@ -45653,6 +45654,200 @@ window.QPSEND = { whatsapp, last: () => last, _attachLine: withAttachLine };
 
 </script>
 <script>
+/* ================= TAX INVOICE – UAE format (Al Arfa sample) for any invoice =================
+   An invoice uses this layout when its "Invoice layout" is set to Tax invoice. New invoices of companies
+   whose tax ID is a TRN start in this layout. Works from the invoice editor, the client page and the phone apps. */
+(function () {
+  'use strict';
+  const X = window.QPX; if (!X) return;
+  const { esc, $, toast, co, calc, today, fdate } = X;
+  const S = () => X.S;
+  const num = (v) => { const n = parseFloat(String(v ?? '').replace(/,/g, '')); return isFinite(n) ? n : 0; };
+  const f2 = (v) => num(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const clean = (s) => String(s || '').replace(/[\u2018\u2019]/g, "'").replace(/[\u201c\u201d]/g, '"').replace(/[\u2013\u2014]/g, '-').replace(/[^\x09\x0a\x0d\x20-\x7e\xa0-\xff]/g, '');
+  const invOf = (id) => (S().invoices || []).find(v => v.id === id);
+  const defLayout = (c) => (String(c.taxIdLabel || '').toUpperCase() === 'TRN' || String(c.currency || '').toUpperCase() === 'AED') ? 'tax' : 'standard';
+  const isTax = (v) => !!v && (v.layout ? v.layout === 'tax' : defLayout(co(v.companyId) || {}) === 'tax');
+  const dmy = (d) => { if (!d) return ''; const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d); if (!m) return d; return `${m[3]}-${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'][+m[2] - 1]}-${m[1]}`; };
+  const termsOf = (v) => v.terms || (v.dueDays !== '' && v.dueDays != null && num(v.dueDays) > 0 ? 'Net ' + num(v.dueDays) : (v.dueDays === 0 || v.dueDays === '0' ? 'Due on receipt' : ''));
+  const DEF_NOTE = 'This is system generated invoice, no need for stamp or signature';
+  const fileName = (v) => 'Tax Invoice ' + (v.no || '') + (v.client && v.client.name ? ' - ' + v.client.name : '');
+  async function imgData(src) {
+    if (!src) return null;
+    if (/^data:image\//.test(src)) return src;
+    try { const r = await fetch(src); const b = await r.blob(); return await new Promise(res => { const f = new FileReader(); f.onload = () => res(f.result); f.readAsDataURL(b); }); } catch (e) { return null; }
+  }
+
+  /* ---------- the PDF (A4) ---------- */
+  async function doc(v) {
+    const { jsPDF } = window.jspdf; const d = new jsPDF({ unit: 'mm', format: 'a4' });
+    const c = co(v.companyId) || {}, cl = v.client || {}, t = calc(v), cur = c.currency || S().settings.currency || 'AED';
+    const logo = await imgData(X.logoOf(c));
+    const L = 8, R = 202, W = R - L, BLK = [0, 0, 0];
+    const box = (x, y, w, h) => { d.setDrawColor(0); d.setLineWidth(0.25); d.rect(x, y, w, h); };
+    const txt = (s, x, y, o = {}) => { d.setFont('helvetica', o.b ? 'bold' : 'normal'); d.setFontSize(o.s || 8.5); d.setTextColor(...(o.c || BLK)); d.text(s, x, y, o.a ? { align: o.a } : undefined); };
+    const tim = (s, x, y, o = {}) => { d.setFont('times', o.b ? 'bold' : 'normal'); d.setFontSize(o.s || 8.5); d.setTextColor(...(o.c || BLK)); d.text(s, x, y, o.a ? { align: o.a } : undefined); };
+    const items = (v.items || []).filter(i => i && (i.type === 'head' || i.desc || num(i.qty) || num(i.rate)));
+    const taxable = num(v.taxPct) > 0, taxLbl = v.taxLabel || c.taxLabel || 'VAT';
+    // column layout of the item table
+    const COL = [{ k: 'Item', w: 22 }, { k: 'Description', w: 85 }, { k: 'Quantity', w: 23 }, { k: 'Rate', w: 35 }, { k: 'Amount', w: 29 }];
+    let cx = L; COL.forEach(col => { col.x = cx; cx += col.w; });
+    // rows: wrap description
+    d.setFont('times', 'normal'); d.setFontSize(8.5);
+    let rows0 = 0; const rows = items.map((i, n) => {
+      if (i.type === 'head') return { head: true, lines: d.splitTextToSize(clean(i.desc).toUpperCase(), COL[1].w - 3), h: 0 };
+      const desc = d.splitTextToSize(clean(i.desc).toUpperCase(), COL[1].w - 3), spec = i.spec ? d.splitTextToSize(clean(i.spec), COL[1].w - 3) : [];
+      return { i, code: clean(i.code || i.item || String(rows0++ + 1)), desc, spec, h: 0 };
+    });
+    rows.forEach(r => { r.h = Math.max(1, (r.desc ? r.desc.length : r.lines.length) + (r.spec ? r.spec.length : 0)) * 3.6 + 2.4; });
+    const TOP_FIRST = 128, TOP_NEXT = 52, BOT = 238 - (num(calc(v).disc) > 0 ? 18 : 0);
+    // split rows into pages
+    const pages = [[]]; let y = TOP_FIRST + 8;
+    rows.forEach(r => { if (y + r.h > BOT && pages[pages.length - 1].length) { pages.push([]); y = TOP_NEXT + 8; } pages[pages.length - 1].push(r); y += r.h; });
+    const header = (first) => {
+      // logo
+      if (logo) { try { const p = d.getImageProperties(logo), s = Math.min(70 / p.width, 26 / p.height); d.addImage(logo, 'PNG', 12, 9, p.width * s, p.height * s, undefined, 'FAST'); } catch (e) { } }
+      // company name box
+      box(100, 5, 99, 13); tim(clean(c.name).toUpperCase(), 149.5, 13, { b: true, s: 9.5, a: 'center' });
+      d.setFont('helvetica', 'bold'); d.setFontSize(20); d.text('TAX INVOICE', 102, 31.5);
+      // date / invoice no
+      box(150, 24, 22, 6); box(172, 24, 30, 6); box(150, 30, 22, 9); box(172, 30, 30, 9);
+      txt('Date', 161, 28.3, { s: 8, a: 'center' }); txt('Invoice #', 187, 28.3, { s: 8, a: 'center' });
+      tim(dmy(v.date), 161, 35.6, { s: 8.5, a: 'center' });
+      let ns = 8.5; d.setFont('times', 'normal'); while (ns > 6 && (d.setFontSize(ns), d.getTextWidth(clean(v.no))) > 28) ns -= 0.3; tim(clean(v.no), 187, 35.6, { s: ns, a: 'center' });
+      if (!first) return;
+      // company address
+      box(8, 37, 89, 14);
+      const ad = d.splitTextToSize(clean(String(c.address || '').replace(/\n/g, ', ')).toUpperCase(), 84).slice(0, 3);
+      tim(ad, 52.5, 42 - (ad.length > 2 ? 1.5 : 0), { s: 8.5, a: 'center' });
+      if (c.ntn) tim((c.taxIdLabel || 'TRN') + '#' + clean(c.ntn), 108, 44, { b: true, s: 8.5 });
+      // bill to
+      box(8, 51, 89, 6); txt('Bill To', 12, 55.2, { s: 8.5 });
+      box(8, 57, 89, 30);
+      const bl = [clean(cl.name).toUpperCase()].concat(String(cl.address || '').split('\n').map(s => clean(s).toUpperCase()).filter(Boolean));
+      if (cl.trn) bl.splice(Math.min(2, bl.length), 0, (cl.trnLabel || 'TRN') + ' # ' + clean(cl.trn));
+      if (cl.phone && bl.length < 6) bl.push('TEL: ' + clean(cl.phone));
+      let by = 61; bl.forEach(l => d.splitTextToSize(l, 85).forEach(s => { if (by < 86) { tim(s, 10, by, { s: 8.5 }); by += 3.6; } }));
+      // P.O. / terms / project
+      const px = 101, pw = [32, 34, 34];
+      let xx = px; ['P.O. No.', 'Terms', 'Project'].forEach((h, i) => { box(xx, 94, pw[i], 6.5); txt(h, xx + pw[i] / 2, 98.4, { s: 8, a: 'center' }); box(xx, 100.5, pw[i], 12); xx += pw[i]; });
+      const pv = [clean(v.po || ''), clean(termsOf(v)), clean(v.project || v.subject || '')];
+      xx = px; pv.forEach((s, i) => { const L2 = d.splitTextToSize(s, pw[i] - 3).slice(0, 2); tim(L2, xx + pw[i] / 2, 105.5, { s: 8, a: 'center' }); xx += pw[i]; });
+    };
+    const tableFrame = (top) => {
+      // header row
+      COL.forEach(col => { box(col.x, top, col.w, 7); txt(col.k, col.x + col.w / 2, top + 4.8, { s: 8, a: 'center' }); });
+      // body columns down to the bottom
+      COL.forEach(col => box(col.x, top + 7, col.w, BOT - top - 7));
+    };
+    pages.forEach((P, pi) => {
+      if (pi) d.addPage();
+      const first = pi === 0, top = first ? TOP_FIRST - 7 + 0 : TOP_NEXT;
+      header(first);
+      tableFrame(top);
+      let ry = top + 11;
+      P.forEach(r => {
+        if (r.head) { tim(r.lines, COL[1].x + 1.5, ry, { b: true, s: 8.5 }); ry += r.h; return; }
+        const i = r.i, amt = num(i.qty) * num(i.rate);
+        tim(r.code, COL[0].x + 1.5, ry, { s: 8.5 });
+        tim(r.desc, COL[1].x + 1.5, ry, { s: 8.5 });
+        if (r.spec.length) tim(r.spec, COL[1].x + 1.5, ry + r.desc.length * 3.6, { s: 7.5, c: [70, 70, 70] });
+        tim(String(+num(i.qty).toFixed(3)), COL[2].x + COL[2].w - 1.5, ry, { s: 8.5, a: 'right' });
+        tim(f2(i.rate), COL[3].x + COL[3].w - 1.5, ry, { s: 8.5, a: 'right' });
+        tim(f2(amt) + (taxable ? 'T' : ''), COL[4].x + COL[4].w - 1.5, ry, { s: 8.5, a: 'right' });
+        ry += r.h;
+      });
+      if (pi < pages.length - 1) { txt('Continued on next page…', R, BOT + 5, { s: 7.5, a: 'right', c: [90, 90, 90] }); txt('Page ' + (pi + 1) + ' of ' + pages.length, L, 292, { s: 7, c: [120, 120, 120] }); }
+    });
+    // totals block on the last page
+    let ty = BOT;
+    const tx = COL[3].x, tw = COL[3].w, vx = COL[4].x, vw = COL[4].w;
+    const trow = (label, value, big) => { const h = big ? 12 : 9; box(tx, ty, tw, h); box(vx, ty, vw, h); txt(label, tx + 3, ty + (big ? 8.2 : 6.2), { b: true, s: big ? 13 : 10.5 }); tim(value, vx + vw - 1.5, ty + (big ? 7.6 : 5.9), { s: 8.5, a: 'right' }); ty += h; return h; };
+    if (num(t.disc) > 0) { trow('Subtotal', cur + ' ' + f2(t.sub)); trow('Discount', '- ' + cur + ' ' + f2(t.disc)); }
+    if (taxable) trow(taxLbl + ' (' + (+num(v.taxPct).toFixed(2)) + '%)', cur + ' ' + f2(t.tax));
+    // note + total
+    const noteH = 12; box(L, ty, tx - L, noteH);
+    tim(d.splitTextToSize(clean(v.taxNote !== undefined ? v.taxNote : DEF_NOTE), tx - L - 4).slice(0, 3), L + 1.5, ty + 3.8, { s: 7.8 });
+    trow('Total', cur + ' ' + f2(t.grand), true);
+    if (num(v.paidShown) > 0) { }
+    // signatures
+    const sy = Math.min(Math.max(ty + 24, 278), 290);
+    const c2 = co(v.companyId) || {};
+    const stp = window.QPSTAMP ? QPSTAMP.src(v, c2) : '';
+    if (v.showSign && c2.sigImg) { try { const p = d.getImageProperties(c2.sigImg), s = Math.min(40 / p.width, 14 / p.height); d.addImage(c2.sigImg, 'PNG', R - 42, sy - 17, p.width * s, p.height * s, undefined, 'FAST'); } catch (e) { } }
+    if (stp) QPSTAMP.pdf(d, stp, R - 62, sy - 10, 22);
+    txt('CUSTOMER SIGNATURE', 12, sy, { s: 7.5 }); txt('MANAGER', R - 8, sy, { s: 7.5, a: 'right' });
+    if (pages.length > 1) txt('Page ' + pages.length + ' of ' + pages.length, L, 292, { s: 7, c: [120, 120, 120] });
+    d.setProperties({ title: fileName(v) });
+    return d;
+  }
+  async function pdf(id) { const v = typeof id === 'object' ? id : invOf(id); if (!v) return; toast('Building tax invoice…'); try { X.upsertClient && X.upsertClient(v.client); } catch (e) { } const d = await doc(v); d.save(fileName(v) + '.pdf'); }
+  async function blob(v) { return (await doc(v)).output('blob'); }
+
+  /* ---------- editor card (inside the invoice editor) ---------- */
+  function card(v) {
+    const c = co(v.companyId) || {}, lay = v.layout || defLayout(c);
+    return `<div class="card"><h3>🧾 Invoice layout</h3><div class="grid g3">
+      <label class="f">Layout<select class="i" data-v="layout"><option value="tax" ${lay === 'tax' ? 'selected' : ''}>Tax invoice (UAE format)</option><option value="standard" ${lay === 'standard' ? 'selected' : ''}>Standard invoice</option></select></label>
+      <label class="f">Terms<input class="i" data-v="terms" value="${esc(v.terms || '')}" placeholder="${esc(termsOf(Object.assign({}, v, { terms: '' })) || 'e.g. Net 30')}"></label>
+      <label class="f">Project<input class="i" data-v="project" value="${esc(v.project || '')}" placeholder="optional"></label>
+      <label class="f" style="grid-column:span 3">Note under the items<input class="i" data-v="taxNote" value="${esc(v.taxNote !== undefined ? v.taxNote : DEF_NOTE)}"></label>
+      <label class="f" style="grid-column:span 3;flex-direction:row;align-items:center;gap:8px"><input type="checkbox" data-v="showSign" ${v.showSign ? 'checked' : ''} style="width:auto"> Show the manager signature from ✍️ Signatures &amp; stamps</label></div>
+      ${window.QPSTAMP ? QPSTAMP.toggle(v, c, `[(QPX.S.invoices||[]).find(x=>x.id==='${v.id}'), null]`) : ''}
+      <p class="hint">Tax invoice uses the layout of your Al Arfa tax invoice: company TRN, Bill To with the client's TRN, P.O. No. / Terms / Project, item table, ${esc(c.taxLabel || 'VAT')} and total. ${!c.ntn ? '<b>Add the company TRN in Companies so it prints on the invoice.</b>' : ''}</p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn pri" onclick="TINV.pdf('${v.id}')">📄 Tax invoice PDF</button></div></div>`;
+  }
+
+  /* ---------- new tax invoice for a client ---------- */
+  function newFor(clientId) {
+    const cl = (S().clients || []).find(c => c.id === clientId);
+    const C = S().companies || [];
+    const last = (S().invoices || []).filter(v => v.client && (v.client.clientId === clientId || (cl && v.client.name === cl.name))).sort((a, b) => (b.updatedAt || 0) - (a.updatedAt || 0))[0];
+    const go = (cid) => {
+      X.closeModal();
+      const n0 = (S().invoices || []).length; INV.create(cid);
+      const v = S().invoices[S().invoices.length - 1]; if (!v || S().invoices.length === n0) return;
+      v.layout = 'tax';
+      if (cl) { v.client = Object.assign({}, v.client, X.clientDoc(cl)); const td = X.termsDays ? X.termsDays(cl.terms) : null; if (td !== null && td !== undefined) v.dueDays = td; }
+      v.updatedAt = Date.now(); X.save(true); X.go('invedit', v.id);
+    };
+    const tax = C.filter(c => defLayout(c) === 'tax');
+    if (last && C.find(c => c.id === last.companyId)) return go(last.companyId);
+    if (C.length === 1) return go(C[0].id);
+    X.openModal(`<h2>Tax invoice from which company?</h2><p class="s">${cl ? 'For <b>' + esc(cl.name) + '</b>. ' : ''}The invoice uses this company's TRN, logo and numbering.</p>
+      <div class="choose">${(tax.length ? tax.concat(C.filter(c => !tax.includes(c))) : C).map(c => `<div class="opt" onclick="TINV._go('${c.id}')"><img src="${X.logoOf(c)}"><b style="color:${c.color}">${esc(c.name)}</b></div>`).join('')}</div>
+      <div style="text-align:right;margin-top:16px"><button class="btn ghost" onclick="QP.closeModal()">Cancel</button></div>`);
+    TINV._go = go;
+  }
+
+  /* ---------- client page: tax invoices of this client ---------- */
+  const key = (s) => String(s || '').trim().toLowerCase();
+  const ofClient = (c) => (S().invoices || []).filter(v => v.client && (v.client.clientId === c.id || (!v.client.clientId && key(v.client.name) === key(c.name))));
+  new MutationObserver(() => {
+    if (X.view !== 'cledit') return;
+    const nm = ($('[data-c="name"]') || {}).value, c = (S().clients || []).find(x => key(x.name) === key(nm)); if (!c) return;
+    const bar = $('#main .top .clsend'); if (bar && !bar.querySelector('.tiHook')) { const b = document.createElement('button'); b.className = 'btn tiHook'; b.innerHTML = '🧾 Tax invoice'; b.onclick = () => newFor(c.id); bar.appendChild(b); }
+    const pane = $('[data-pane="docs"]'); if (pane && !pane.querySelector('.tiDocs')) {
+      const L = ofClient(c).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const div = document.createElement('div'); div.className = 'tiDocs';
+      const cur = (v) => (co(v.companyId) || {}).currency || '';
+      div.innerHTML = `<h4>🧾 Tax invoices (${L.length})</h4>${L.length ? `<table class="list" style="margin-bottom:6px"><thead><tr><th>Invoice #</th><th>Date</th><th>Project / subject</th><th style="text-align:right">Total</th><th>Layout</th><th></th></tr></thead><tbody>${L.map(v => `<tr><td><a href="#" onclick="INV.edit('${v.id}');return false" style="font-weight:700;color:var(--ink)">${esc(v.no)}</a></td><td>${fdate(v.date)}</td><td>${esc(v.project || v.subject || '')}</td><td style="text-align:right;font-weight:700">${esc(cur(v))} ${f2(calc(v).grand)}</td><td>${isTax(v) ? 'Tax invoice' : 'Standard'}</td><td style="white-space:nowrap"><button class="btn sm" onclick="TINV.pdf('${v.id}')">📄 Tax invoice PDF</button></td></tr>`).join('')}</tbody></table>` : '<p class="muted" style="margin:4px 0 8px">No invoices for this client yet.</p>'}
+        <button class="btn sm" onclick="TINV.new('${c.id}')">🧾 New tax invoice</button>`;
+      const anchor = pane.querySelector('.doDocs') || pane.querySelector('.siDocs') || pane.querySelector('.clsend'); if (anchor) pane.insertBefore(div, anchor); else pane.appendChild(div);
+    }
+  }).observe($('#main'), { childList: true, subtree: true });
+  new MutationObserver(() => {
+    const m = $('#clMenu'); if (!m || m.querySelector('.tiM')) return;
+    const id = (m.innerHTML.match(/CL\.edit\('([^']+)'\)/) || [])[1]; if (!id) return;
+    const a = document.createElement('a'); a.className = 'tiM'; a.textContent = '🧾 Tax invoice'; a.onclick = () => { m.remove(); newFor(id); };
+    const ins = m.querySelector('.doM'); if (ins) ins.after(a); else m.appendChild(a);
+  }).observe(document.body, { childList: true });
+
+  window.TINV = { isTax, doc, pdf, blob, card, new: newFor, edit: (id) => INV.edit(id), fileName, defLayout, _go: null, _cur: () => (X.view === 'invedit' ? window.__INVCUR || null : null) };
+})();
+
+</script>
+<script>
 /*!
  * html2canvas 1.4.1 <https://html2canvas.hertzen.com>
  * Copyright (c) 2022 Niklas von Hertzen <https://hertzen.com>
@@ -47054,7 +47249,8 @@ const q = byV.list; if (q && q.querySelector('span')) q.querySelector('span').te
     acr: { m: 'ACR', l: 'After completion report', list: () => (S().acr || {}).docs || [], no: (r) => r.no, cl: (r) => ({ clientId: r.clientId, name: r.clientName, phone: r.phone, contact: r.contact }), view: 'acredit' },
     dsr: { m: 'DSR', l: 'Disinfection report', list: () => (S().dsr || {}).docs || [], no: (r) => r.no, cl: (r) => ({ clientId: r.clientId, name: r.clientName, phone: r.phone, contact: r.contact }), view: 'dsredit' },
     do: { m: 'DO', l: 'Delivery order', list: () => (S().dos || {}).docs || [], no: (r) => r.no, cl: (r) => ({ clientId: r.clientId, name: r.clientName, phone: r.phone, contact: r.contact }), view: 'doedit' },
-    cert: { m: 'CERT', l: 'Completion certificate', list: () => S().certs || [], no: (r) => r.no, cl: (r) => r.client || {}, view: 'certedit' }
+    cert: { m: 'CERT', l: 'Completion certificate', list: () => S().certs || [], no: (r) => r.no, cl: (r) => r.client || {}, view: 'certedit' },
+    inv: { m: 'TINV', l: 'Tax invoice', list: () => S().invoices || [], no: (r) => r.no, cl: (r) => r.client || {}, view: 'invedit' }
   };
   const K = T[t];
   document.documentElement.classList.add('field');

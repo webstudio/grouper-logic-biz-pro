@@ -204,6 +204,17 @@ nav.tabs button b{position:relative}.tb{position:absolute;top:-4px;right:-12px;b
 .ow-sts{display:grid;grid-template-columns:1fr 1fr;gap:8px}.ow-sts button{border:1px solid var(--ln);background:#fff;border-radius:12px;padding:12px;font:inherit}.ow-sts button.on{border-color:var(--nv);box-shadow:0 0 0 2px var(--nv) inset}.ow-sts .pill{font-size:13px}
 .lb{display:block;font-size:12.5px;font-weight:700;color:#4d5a53;margin:10px 2px 4px}
 .ow-ctl{border-left:4px solid var(--nv)}
+.tiv{background:#fff;border:1px solid var(--ln);border-radius:12px;padding:12px;margin-bottom:12px;font-family:'Times New Roman',Times,serif;color:#000;font-size:12px}
+.tiv table{border-collapse:collapse;width:100%}.tiv th,.tiv td{border:1px solid #000;padding:3px 5px}.tiv th{font-family:Arial,sans-serif;font-weight:400;font-size:11px;text-align:center}
+.tiv-h{display:flex;gap:8px;align-items:flex-start}.tiv-l{flex:0 0 32%}.tiv-l img{max-width:100%;max-height:70px;object-fit:contain}.tiv-r{flex:1;min-width:0}
+.tiv-co{border:1px solid #000;padding:6px;text-align:center;font-weight:700;font-size:11px;margin-bottom:8px}.tiv-t{display:flex;gap:6px;align-items:center;flex-wrap:wrap}.tiv-t b{font-family:Arial,sans-serif;font-size:20px;flex:1;min-width:140px}.tiv-t table{width:auto;flex:1;min-width:150px}.tiv-t td{text-align:center;white-space:nowrap}
+.tiv-g{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}@media(max-width:520px){.tiv-g{grid-template-columns:1fr}}
+.tiv-box{border:1px solid #000;padding:5px 7px}.tiv-ad{text-align:center}.tiv-bl{border-top:0;padding:0}.tiv-bl span{display:block;border-bottom:1px solid #000;padding:3px 7px;font-family:Arial,sans-serif;font-size:11px}.tiv-bl div{padding:5px 7px;min-height:70px;line-height:1.35}
+.tiv-trn{font-weight:700;margin:2px 0 8px}.tiv-pt td{text-align:center;height:30px}
+.tiv-sc{overflow-x:auto}.tiv-it{table-layout:fixed;font-size:11px}.tiv-it th:nth-child(1){width:9%}.tiv-it th:nth-child(2){width:43%}.tiv-it th:nth-child(3){width:12%}.tiv-it th:nth-child(4){width:16%}.tiv-it th:nth-child(5){width:20%}.tiv-it th{font-size:10px;padding:3px 2px;overflow:hidden}.tiv-it td{word-break:break-word;padding:3px 3px}.tiv-it td{border-top:0;border-bottom:0;vertical-align:top}.tiv-it tr:first-child th{border-bottom:1px solid #000}.tiv-it td.n{text-align:right;white-space:nowrap}.tiv-it small{display:block;color:#444;font-size:11px}.tiv-it .hd td{font-weight:700}
+.tiv-it .sp td{height:60px;border-bottom:1px solid #000}.tiv-tt{margin-top:-1px}.tiv-tt td,.tiv-tt th{border:1px solid #000}.tiv-tt{table-layout:fixed}.tiv-tt tr td:first-child{border-left:0;border-bottom:0;border-top:0;width:44%}.tiv-tt th{font-family:Arial,sans-serif;font-weight:700;font-size:13px;text-align:left;width:26%}.tiv-tt td:last-child{text-align:right;white-space:nowrap}
+.tiv-tt .tot th{font-size:18px}.tiv-tt .tot td.note{border:1px solid #000;font-size:10.5px;vertical-align:top}.tiv-sg{display:flex;justify-content:space-between;font-family:Arial,sans-serif;font-size:10.5px;margin-top:34px}
+@media print{.tiv{border:0;padding:0}}
 </style>
 </head>
 <body>
@@ -293,7 +304,7 @@ const IDB = {
 };
 
 /* ================= data + sync with the server ================= */
-const PATHS = 'jobs,team,clients,companies,psr,psr.reports,insp.reports,wtc.docs,acr.docs,dsr.docs,sir.docs,dos.docs,certs';
+const PATHS = 'jobs,team,clients,companies,psr,psr.reports,insp.reports,wtc.docs,acr.docs,dsr.docs,sir.docs,dos.docs,certs,invoices';
 const D = { token: localStorage.getItem('bizteam_token') || localStorage.getItem('bizpro_token') || '', user: null, rev: 0, mirror: new Map(), queue: new Map(), status: 's', ver: 0, cache: {} };
 async function api(method, url, body) {
   const r = await fetch(url, { method, headers: Object.assign({ 'Content-Type': 'application/json' }, D.token ? { Authorization: 'Bearer ' + D.token } : {}), body: body ? JSON.stringify(body) : undefined });
@@ -878,11 +889,13 @@ const RT = {
   acr: { l: 'After completion', t: 'After completion report', i: 'check', c: '#0b3d22', bg: '#e3f0e8' },
   dsr: { l: 'Disinfection', t: 'Disinfection report', i: 'drop', c: '#c86a0a', bg: '#fdf0e2' },
   sir: { l: 'Site inspection', t: 'Site inspection report', i: 'search', c: '#006938', bg: '#e3f3ea' },
-  do: { l: 'Delivery orders', t: 'Delivery order', i: 'truck', c: '#8a5a00', bg: '#fff4dc' }
+  do: { l: 'Delivery orders', t: 'Delivery order', i: 'truck', c: '#8a5a00', bg: '#fff4dc' },
+  inv: { l: 'Tax invoices', t: 'Tax invoice', i: 'receipt', c: '#1f3f99', bg: '#e8edfa' }
 };
-const RTK = ['insp', 'sir', 'psr', 'wtc', 'acr', 'dsr', 'do', 'cert'];
+const RTK = ['insp', 'sir', 'psr', 'wtc', 'acr', 'dsr', 'do', 'cert', 'inv'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 function repSrc(t) {
+  if (t === 'inv') return isCust() ? (P().invoices || []) : list('invoices').filter(v => v.state !== 'Cancelled');
   if (isCust()) { const p = P(); return (t === 'insp' ? p.insp : t === 'psr' ? p.reports : t === 'wtc' ? p.wtc : t === 'acr' ? p.acr : t === 'dsr' ? p.dsr : t === 'sir' ? p.sir : t === 'do' ? p.dos : p.certs) || []; }
   return list(t === 'insp' ? 'insp.reports' : t === 'psr' ? 'psr.reports' : t === 'wtc' ? 'wtc.docs' : t === 'acr' ? 'acr.docs' : t === 'dsr' ? 'dsr.docs' : t === 'sir' ? 'sir.docs' : t === 'do' ? 'dos.docs' : 'certs');
 }
@@ -903,7 +916,7 @@ function inScope(t, r, s) {
   return (c.id && s.ids.has(c.id)) || (!!n && s.names.some(x => x && (n === x || n.startsWith(x + ','))));
 }
 const fieldUrl = (act, t, o) => '/?field=1&act=' + act + '&t=' + t + (o.id ? '&id=' + encodeURIComponent(o.id) : '') + (o.client ? '&client=' + encodeURIComponent(o.client) : '') + (o.via ? '&via=' + o.via : '') + '&back=' + encodeURIComponent(o.back || location.hash || '#/reports');
-const NEWT = ['sir', 'insp', 'psr', 'wtc', 'acr', 'dsr', 'do', 'cert'];
+const NEWT = ['sir', 'insp', 'psr', 'wtc', 'acr', 'dsr', 'do', 'cert', 'inv'];
 function sendBar(t, r) {
   if (isCust() || !r || !r.id) return '';
   return `<div class="card noprint sbar"><h3>${ic('send')} Send to the customer</h3><div class="sbg">
@@ -949,12 +962,13 @@ function repItem(t, r) {
   if (t === 'dsr') return { no: r.no, date: r.startDate || r.date, title: r.title || 'Disinfection report', sub: [c.name, r.facilities].filter(Boolean).join(' · '), st: r.status || 'Draft' };
   if (t === 'acr') return { no: r.no, date: r.date, title: r.title || 'After completion report', sub: [c.name, r.projectLocation].filter(Boolean).join(' · '), st: r.status || 'Draft' };
   if (t === 'wtc') return { no: r.ref, date: r.date, title: r.service || 'Water tank cleaning', sub: [c.name, r.site].filter(Boolean).join(' · '), st: r.status || 'Draft' };
+  if (t === 'inv') { const s = r._sum || r.sum || {}; const STL = { Paid: 'Paid', Overdue: 'Overdue', Partial: 'Partly paid', Unpaid: 'Unpaid', Draft: 'Draft' }; return { no: r.no, date: r.date, title: 'Tax invoice' + (r.project || r.subject ? ' · ' + (r.project || r.subject) : ''), sub: [c.name, s.grand !== undefined ? money(s.grand, s.cur) : ''].filter(Boolean).join(' · '), st: r.state === 'Draft' ? 'Draft' : (STL[s.st] || s.st || 'Issued') }; }
   return { no: r.no, date: r.endDate || r.date, title: [...(r.jobTypes || []), r.otherType].filter(Boolean).join(', ') || 'Completion certificate', sub: [c.name, r.site && String(r.site).split('\n')[0]].filter(Boolean).join(' · '), st: certSigned(r) ? 'Signed' : (isCust() ? 'To sign' : 'Not signed') };
 }
 const repHref = (t, r) => t === 'psr' ? (isCust() ? '#/creport/' : '#/report/') + encodeURIComponent(r.id) : '#/rv/' + t + '/' + encodeURIComponent(r.id);
 function allReports() {
   const s = isCust() ? null : repScope(), out = [];
-  RTK.forEach(t => repSrc(t).forEach(r => { if (r && r.id && inScope(t, r, s)) out.push(Object.assign({ t, r, h: repHref(t, r) }, repItem(t, r))); }));
+  RTK.filter(t => !(isCust() && t === 'inv')).forEach(t => repSrc(t).forEach(r => { if (r && r.id && inScope(t, r, s)) out.push(Object.assign({ t, r, h: repHref(t, r) }, repItem(t, r))); }));
   return out.sort((a, b) => String(b.date || '').localeCompare(String(a.date || '')));
 }
 function repCard(x) {
@@ -1069,6 +1083,28 @@ function signsInit() {
   dt.addEventListener('toggle', () => { SG_OPEN = dt.open ? dt.dataset.k : ''; init(); }); setTimeout(init, 30);
   const sel = $('#sgR'); if (sel) sel.onchange = () => { if (sel.value === '__other') { const v = (prompt('Signing as (e.g. Safety officer):') || '').trim(); if (v) { const o = document.createElement('option'); o.textContent = v; sel.insertBefore(o, sel.lastElementChild); sel.value = v; } else sel.selectedIndex = 0; } };
 }
+function invBody(r) {
+  const c = company(r.companyId), cl = r.client || {}, cur = c.currency || ((r._sum || r.sum || {}).cur) || 'AED';
+  const f2 = (v) => nf(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const items = (r.items || []).filter(i => i && (i.type === 'head' || i.desc || nf(i.qty) || nf(i.rate)));
+  let sub = 0; items.forEach(i => { if (i.type !== 'head') sub += nf(i.qty) * nf(i.rate); });
+  const disc = r.discType === 'amt' ? nf(r.discVal) : sub * nf(r.discVal) / 100, after = sub - disc, tax = after * nf(r.taxPct) / 100, grand = after + tax;
+  const dmy = (d) => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(d || ''); return m ? `${m[3]}-${['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sept', 'Oct', 'Nov', 'Dec'][+m[2] - 1]}-${m[1]}` : (d || ''); };
+  const terms = r.terms || (nf(r.dueDays) > 0 ? 'Net ' + nf(r.dueDays) : '');
+  const bill = [cl.name && String(cl.name).toUpperCase()].concat(String(cl.address || '').split('\n').map(s => s.toUpperCase())).filter(Boolean);
+  if (cl.trn) bill.splice(Math.min(2, bill.length), 0, (cl.trnLabel || 'TRN') + ' # ' + cl.trn);
+  let n = 0;
+  return `<div class="tiv"><div class="tiv-h"><div class="tiv-l">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : ''}</div><div class="tiv-r"><div class="tiv-co">${esc(String(c.name || '').toUpperCase())}</div>
+      <div class="tiv-t"><b>TAX INVOICE</b><table><tr><th>Date</th><th>Invoice #</th></tr><tr><td>${esc(dmy(r.date))}</td><td>${esc(r.no || '')}</td></tr></table></div></div></div>
+    <div class="tiv-g"><div><div class="tiv-box tiv-ad">${esc(String(c.address || '').replace(/\n/g, ', ').toUpperCase())}</div><div class="tiv-box tiv-bl"><span>Bill To</span><div>${bill.map(esc).join('<br>')}</div></div></div>
+      <div>${c.ntn ? `<div class="tiv-trn">${esc(c.taxIdLabel || 'TRN')}#${esc(c.ntn)}</div>` : ''}<table class="tiv-pt"><tr><th>P.O. No.</th><th>Terms</th><th>Project</th></tr><tr><td>${esc(r.po || '')}</td><td>${esc(terms)}</td><td>${esc(r.project || r.subject || '')}</td></tr></table></div></div>
+    <div class="tiv-sc"><table class="tiv-it"><tr><th>Item</th><th>Description</th><th>Quantity</th><th>Rate</th><th>Amount</th></tr>
+      ${items.map(i => i.type === 'head' ? `<tr class="hd"><td></td><td colspan="4">${esc(String(i.desc || '').toUpperCase())}</td></tr>` : `<tr><td>${esc(i.code || String(++n))}</td><td>${esc(String(i.desc || '').toUpperCase())}${i.spec ? `<small>${esc(i.spec)}</small>` : ''}</td><td class="n">${esc(String(+nf(i.qty).toFixed(3)))}</td><td class="n">${f2(i.rate)}</td><td class="n">${f2(nf(i.qty) * nf(i.rate))}${nf(r.taxPct) > 0 ? 'T' : ''}</td></tr>`).join('')}
+      <tr class="sp"><td></td><td></td><td></td><td></td><td></td></tr></table></div>
+    <table class="tiv-tt">${disc > 0 ? `<tr><td></td><th>Subtotal</th><td>${esc(cur)} ${f2(sub)}</td></tr><tr><td></td><th>Discount</th><td>- ${esc(cur)} ${f2(disc)}</td></tr>` : ''}${nf(r.taxPct) > 0 ? `<tr><td></td><th>${esc(r.taxLabel || c.taxLabel || 'VAT')} (${+nf(r.taxPct).toFixed(2)}%)</th><td>${esc(cur)} ${f2(tax)}</td></tr>` : ''}
+      <tr class="tot"><td class="note">${esc(r.taxNote !== undefined ? r.taxNote : 'This is system generated invoice, no need for stamp or signature')}</td><th>Total</th><td>${esc(cur)} ${f2(grand)}</td></tr></table>
+    <div class="tiv-sg"><span>CUSTOMER SIGNATURE</span><span>MANAGER</span></div></div>`;
+}
 function doBody(r) {
   const q = (v) => v === '' || v == null ? '' : String(+(+v).toFixed(3)), L = (r.items || []).filter(x => x && x.desc);
   const canMark = !isCust() && r.status !== 'Delivered' && r.status !== 'Cancelled';
@@ -1110,15 +1146,15 @@ function acrBody(r) {
 function vRV() {
   const t = R.arg, id = R.arg2, r = RT[t] && repSrc(t).find(x => x.id === id);
   if (!r) return frame('Report', '<div class="empty"><b>' + ic('search') + '</b>Report not found.</div>', { back: 1 });
-  const x = repItem(t, r), body = t === 'insp' ? inspBody(r) : t === 'wtc' ? wtcBody(r) : t === 'acr' ? acrBody(r) : t === 'dsr' ? dsrBody(r) : t === 'sir' ? sirBody(r) : t === 'do' ? doBody(r) : certBody(r);
+  const x = repItem(t, r), body = t === 'inv' ? invBody(r) : t === 'insp' ? inspBody(r) : t === 'wtc' ? wtcBody(r) : t === 'acr' ? acrBody(r) : t === 'dsr' ? dsrBody(r) : t === 'sir' ? sirBody(r) : t === 'do' ? doBody(r) : certBody(r);
   const jid = r.jobId || '';
-  frame(ic(RT[t].i) + ' ' + esc(RT[t].t), `${repHead(t, r, x)}${sendBar(t, r)}${body}${signsCard(t, r)}
+  frame(ic(RT[t].i) + ' ' + esc(RT[t].t), `${t === 'inv' ? '' : repHead(t, r, x)}${sendBar(t, r)}${body}${t === 'inv' ? '' : signsCard(t, r)}
     <div class="noprint" style="display:flex;flex-direction:column;gap:10px;margin-top:4px">
       <button class="btn w" onclick="TA.printRep()">${ic('print')} Print / save as PDF</button>
       ${isCust() ? `<a class="btn w" href="#/newticket/${encodeURIComponent(jid)}">${ic('headset')} Ask about this ${t === 'cert' ? 'certificate' : 'report'}</a>` : (jid ? `<a class="btn w" href="#/job/${encodeURIComponent(jid)}">${ic('wrench')} Open the job</a>` : '')}
     </div>`, { back: 1 });
   if (t === 'cert' && !okImg(r.customerSign)) { editing = true; PADS = { sgX: $('#sgX') && sigPad($('#sgX')) }; }
-  signsInit();
+  if (t !== 'inv') signsInit();
   $$('img[data-mid]').forEach(async im => { const d = await getMedia(im.dataset.mid); if (d) { im.src = d; im.onclick = () => viewImg(d); } });
 }
 
@@ -1222,7 +1258,7 @@ function vInvoices() {
   const stl = { Paid: 'Paid', Overdue: 'Overdue', Partial: 'Partially paid', Unpaid: 'Unpaid' };
   frame(ic('receipt') + ' Invoices', billSeg('inv') + (L.length ? L.map(i => { const s = i.sum || {}; return `<div class="inv"><div class="a"><div><div class="muted" style="font-size:12px;font-weight:700">${esc(i.no)} · ${fd(i.date)}</div><div style="font-weight:700">${esc(i.subject || company(i.companyId).name || 'Invoice')}</div></div><span class="pill ${esc(s.st || '')}">${esc(stl[s.st] || s.st || '')}</span></div>
     <div class="a" style="margin-top:8px;align-items:flex-end"><div class="muted" style="font-size:12.5px">${s.paid ? 'Paid ' + money(s.paid, s.cur) + '<br>' : ''}${i.dueDate ? 'Due ' + fd(i.dueDate) : ''}</div><div style="text-align:right"><div class="amt">${money(s.grand, s.cur)}</div>${s.bal > 0 ? `<div style="font-size:12.5px;color:var(--rd);font-weight:700">Balance ${money(s.bal, s.cur)}</div>` : ''}</div></div>
-    <details style="margin-top:6px"><summary class="muted" style="font-size:12.5px;cursor:pointer">Items</summary><table class="tbl"><tr><th>Description</th><th>Qty</th><th>Rate</th></tr>${(i.items || []).map(x => `<tr><td>${esc(x.desc)}</td><td>${esc(x.qty)} ${esc(x.unit || '')}</td><td>${money(x.rate)}</td></tr>`).join('')}</table></details></div>`; }).join('') + '<p class="muted" style="font-size:12px;text-align:center">For a PDF copy or payment questions, open a support ticket.</p>' : '<div class="empty"><b>' + ic('receipt') + '</b>No invoices yet.</div>'));
+    <a class="btn w" style="margin-top:10px" href="#/rv/inv/${encodeURIComponent(i.id)}">${ic('receipt')} View tax invoice</a><details style="margin-top:6px"><summary class="muted" style="font-size:12.5px;cursor:pointer">Items</summary><table class="tbl"><tr><th>Description</th><th>Qty</th><th>Rate</th></tr>${(i.items || []).filter(x => x.type !== 'head').map(x => `<tr><td>${esc(x.desc)}</td><td>${esc(x.qty)} ${esc(x.unit || '')}</td><td>${money(x.rate)}</td></tr>`).join('')}</table></details></div>`; }).join('') + '<p class="muted" style="font-size:12px;text-align:center">Open “View tax invoice” to print it or save it as a PDF. For payment questions, open a support ticket.</p>' : '<div class="empty"><b>' + ic('receipt') + '</b>No invoices yet.</div>'));
 }
 
 /* ================= technical support (everyone) ================= */
