@@ -23,10 +23,16 @@
   }
 
   /* ---------- the PDF (A4) ---------- */
-  async function doc(v) {
-    const { jsPDF } = window.jspdf; const d = new jsPDF({ unit: 'mm', format: 'a4' });
+  // image sizes, so the same drawing works on the canvas preview (which cannot read sizes by itself)
+  const DIMS = new Map();
+  const dimsOf = (src) => new Promise(res => { if (!src) return res(); if (DIMS.has(src)) return res(); const i = new Image(); i.onload = () => { DIMS.set(src, { width: i.naturalWidth || 1, height: i.naturalHeight || 1 }); res(); }; i.onerror = () => res(); i.src = src; });
+  if (window.QPCDoc && !QPCDoc.prototype.getImageProperties) QPCDoc.prototype.getImageProperties = function (src) { const d = DIMS.get(src); if (!d) throw new Error('size unknown'); return d; };
+  async function doc(v, opt) {
+    opt = opt || {};
+    const d = opt.canvas && window.QPCDoc ? new QPCDoc({ format: 'a4' }) : new (window.jspdf.jsPDF)({ unit: 'mm', format: 'a4' });
     const c = co(v.companyId) || {}, cl = v.client || {}, t = calc(v), cur = c.currency || S().settings.currency || 'AED';
     const logo = await imgData(X.logoOf(c));
+    if (opt.canvas) { const c3 = co(v.companyId) || {}; await Promise.all([logo, window.QPSTAMP ? QPSTAMP.src(v, c3) : '', c3.sigImg].map(dimsOf)); }
     const L = 8, R = 202, W = R - L, BLK = [0, 0, 0];
     const box = (x, y, w, h) => { d.setDrawColor(0); d.setLineWidth(0.25); d.rect(x, y, w, h); };
     const txt = (s, x, y, o = {}) => { d.setFont('helvetica', o.b ? 'bold' : 'normal'); d.setFontSize(o.s || 8.5); d.setTextColor(...(o.c || BLK)); d.text(s, x, y, o.a ? { align: o.a } : undefined); };
@@ -122,7 +128,7 @@
     if (stp) QPSTAMP.pdf(d, stp, R - 62, sy - 10, 22);
     txt('CUSTOMER SIGNATURE', 12, sy, { s: 7.5 }); txt('MANAGER', R - 8, sy, { s: 7.5, a: 'right' });
     if (pages.length > 1) txt('Page ' + pages.length + ' of ' + pages.length, L, 292, { s: 7, c: [120, 120, 120] });
-    d.setProperties({ title: fileName(v) });
+    if (d.setProperties) d.setProperties({ title: fileName(v) });
     return d;
   }
   async function pdf(id) { const v = typeof id === 'object' ? id : invOf(id); if (!v) return; toast('Building tax invoice…'); try { X.upsertClient && X.upsertClient(v.client); } catch (e) { } const d = await doc(v); d.save(fileName(v) + '.pdf'); }
@@ -186,6 +192,34 @@
     const a = document.createElement('a'); a.className = 'tiM'; a.textContent = '🧾 Tax invoice'; a.onclick = () => { m.remove(); newFor(id); };
     const ins = m.querySelector('.doM'); if (ins) ins.after(a); else m.appendChild(a);
   }).observe(document.body, { childList: true });
+
+  /* ---------- live preview in the invoice editor ---------- */
+  let pvSeq = 0, pvT = 0;
+  async function drawPv() {
+    const box = $('#ivpv'), v = window.__INVCUR; if (!box || X.view !== 'invedit' || !v || !isTax(v) || !window.QPCDoc) return;
+    const my = ++pvSeq;
+    try {
+      const d = await doc(v, { canvas: true }), w = Math.max(300, box.clientWidth - 24), cv = await d.render(Math.max(2.5, w * 2 / 210));
+      if (my !== pvSeq || X.view !== 'invedit') return;
+      const wrap = document.createElement('div'); wrap.className = 'tivpv';
+      wrap.innerHTML = `<div class="tivpv-h"><b>🧾 Tax invoice preview</b><span>${cv.length} page${cv.length > 1 ? 's' : ''}</span><button class="btn sm pri" onclick="TINV.pdf(window.__INVCUR)">📄 PDF</button></div>`;
+      cv.forEach(c => { c.style.width = '100%'; c.style.height = 'auto'; c.style.display = 'block'; c.style.margin = '0 0 12px'; c.style.boxShadow = '0 2px 10px rgba(0,0,0,.12)'; c.style.background = '#fff'; wrap.appendChild(c); });
+      box.replaceChildren(wrap);
+    } catch (e) { console.error(e); }
+  }
+  const queuePv = () => { clearTimeout(pvT); pvT = setTimeout(drawPv, 350); };
+  const pvCss = document.createElement('style');
+  pvCss.textContent = `.tivpv{padding:4px}.tivpv-h{display:flex;align-items:center;gap:10px;margin:0 0 10px}.tivpv-h b{flex:1}.tivpv-h span{color:var(--mut,#6b7378);font-size:12px}`;
+  document.head.appendChild(pvCss);
+  new MutationObserver(() => {
+    if (X.view !== 'invedit') return; const box = $('#ivpv'); if (!box) return;
+    const v = window.__INVCUR; if (!v || !isTax(v)) return;
+    if (box.firstElementChild && box.firstElementChild.classList.contains('tivpv') && !box._tivDirty) return;
+    box._tivDirty = false; queuePv();
+  }).observe(document.body, { childList: true, subtree: true });
+  // typing in the editor changes the invoice: draw again
+  document.addEventListener('input', (e) => { if (X.view === 'invedit' && e.target.closest && e.target.closest('#main .form')) { const b = $('#ivpv'); if (b) b._tivDirty = true; queuePv(); } }, true);
+  document.addEventListener('change', (e) => { if (X.view === 'invedit' && e.target.closest && e.target.closest('#main .form')) { const b = $('#ivpv'); if (b) b._tivDirty = true; queuePv(); } }, true);
 
   window.TINV = { isTax, doc, pdf, blob, card, new: newFor, edit: (id) => INV.edit(id), fileName, defLayout, _go: null, _cur: () => (X.view === 'invedit' ? window.__INVCUR || null : null) };
 })();
