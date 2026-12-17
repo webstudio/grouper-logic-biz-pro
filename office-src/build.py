@@ -1,7 +1,7 @@
 s=open('/home/claude/biz/v21_before_acct.html').read()
 mk="<script>\n/* ================= Sidebar menu grouped under headings ================= */"
 assert s.count(mk)==1
-js=''.join("<script>\n"+open('/home/claude/work/'+f).read()+"\n</script>\n" for f in ['acc.js','acc2.js','acc3.js','cstmt.js','psr.js','wtc_imgs.js','wtc.js','acr.js','acrd.js','dsr.js','sir.js','do.js','comp.js','vendors.js','support_local.js','credit.js','qrgen.js','esign.js','send.js','brandfix.js','addr.js','psrpv.js','lh.js','rsign.js','stamp.js'])
+js=''.join("<script>\n"+open('/home/claude/work/'+f).read()+"\n</script>\n" for f in ['acc.js','acc2.js','acc3.js','cstmt.js','psr.js','wtc_imgs.js','wtc.js','acr.js','acrd.js','dsr.js','sir.js','do.js','comp.js','vendors.js','support_local.js','credit.js','qrgen.js','esign.js','send.js','brandfix.js','addr.js','psrpv.js','lh.js','rsign.js','stamp.js','conn.js'])
 s=s.replace(mk,js+mk)
 a="  ['Accounts & Stock', ['invoices', 'finance', 'rep_fin', 'inventory', 'rep_inv']],\n"
 assert s.count(a)==1
@@ -43,6 +43,7 @@ JR = [
    "  const used = new Set(S().jobs.map(j => j.no)); let no;\n  do { ct[k] = (ct[k] || 0) + 1; no = `${c.prefix || c.initials || 'JOB'}-JOB-${y}-${String(ct[k]).padStart(4, '0')}`; } while (used.has(no));\n  return no;", 1),
   (".jb-st.Cancelled{background:#f4f4f4;color:#999;text-decoration:line-through}", ".jb-st.Cancelled{background:#f4f4f4;color:#999;text-decoration:line-through}\n.jb-st.Rejected{background:#fbe5e2;color:#c0392b}", 1),
 ]
+JR.append(("      const cols = flt.status && flt.status !== 'open' ? [flt.status] : BOARD;", "      const cols = flt.status && flt.status !== 'open' ? [flt.status] : BOARD.concat(L.some(j => j.status === 'Rejected') ? ['Rejected'] : []);", 1))
 for a, b, n in JR:
     assert s.count(a) == n, ('JR', s.count(a), a[:60])
     s = s.replace(a, b)

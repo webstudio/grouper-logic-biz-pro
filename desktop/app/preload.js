@@ -4,6 +4,7 @@ contextBridge.exposeInMainWorld('bizDesktop', {
   isDesktop: true,
   info: () => ipcRenderer.invoke('bp:info'),
   setServer: (url) => ipcRenderer.invoke('bp:setServer', url),
+  askServer: () => ipcRenderer.invoke('bp:askServer'),
   saveFile: (name, data) => ipcRenderer.invoke('bp:saveFile', String(name || 'file'), data),
   openFile: (p) => ipcRenderer.invoke('bp:openFile', p),
   stage: (name, data) => ipcRenderer.invoke('bp:stage', String(name || 'file'), data),

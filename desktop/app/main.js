@@ -113,6 +113,7 @@ ipcMain.handle('bp:setServer', async (e, url) => {
   const m = BrowserWindow.fromWebContents(e.sender); if (m && m !== win) m.close();
   win.loadURL(startUrl()); return { ok: true };
 });
+ipcMain.handle('bp:askServer', () => { askServer(); return true; });
 ipcMain.handle('bp:info', () => ({ version: app.getVersion(), mode: cfg.mode, server: cfg.server }));
 
 function buildMenu() {
