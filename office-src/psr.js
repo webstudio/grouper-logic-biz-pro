@@ -166,12 +166,14 @@ function vEdit(id) {
   /* wiring */
   $$('[data-f]').forEach(el => { const f = el.dataset.f; el.addEventListener(el.tagName === 'SELECT' ? 'change' : 'input', () => { r[f] = el.value; }); });
   const keepScroll = () => { const y = window.scrollY, m = $('#main'), my = m ? m.scrollTop : 0; vEdit(); window.scrollTo(0, y); if ($('#main')) $('#main').scrollTop = my; };
+  // "+ Add": a small box with its own Add button (works with every phone keyboard)
   $$('.ps-chip.add').forEach(ad => ad.onclick = () => {
-    const g = ad.dataset.add; ad.outerHTML = `<span class="ps-chip addin"><input class="i" data-addin="${g}" placeholder="New option, then Enter" style="width:190px;padding:4px 8px;border:0;background:transparent"></span>`;
-    const inp = $(`[data-addin="${g}"]`); inp.focus();
-    const done = (ok) => { const v = inp.value.trim().replace(/\s+/g, ' '); if (ok && v) { const B = g === 'titles' ? [] : BASE()[g]; const ex = B.concat(P().opts[g]).find(x => x.toLowerCase() === v.toLowerCase()); const val = ex || v; if (g === 'titles') { if (!ex) { P().opts.titles.push(val); X.save(true); toast('"' + val + '" added to service titles'); } r.title = val; keepScroll(); return; } if (!ex) { P().opts[g].push(val); X.save(true); toast('"' + val + '" added — it will be available on every service report'); } if (!r[g].includes(val)) r[g].push(val); } keepScroll(); };
-    inp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); done(true); } if (e.key === 'Escape') done(false); };
-    inp.onblur = () => setTimeout(() => { if (document.body.contains(inp)) done(true); }, 120);
+    const g = ad.dataset.add, lbl = { titles: 'service title' }[g] || 'option';
+    X.openModal(`<h2>Add ${lbl}</h2><p class="s">It is added to the list, so it can be chosen on every service report.</p><input class="i" id="psAddIn" placeholder="Type the new ${lbl}" style="margin:6px 0 14px"><div style="display:flex;gap:8px;justify-content:flex-end"><button class="btn" id="psAddNo">Cancel</button><button class="btn pri" id="psAddOk">＋ Add</button></div>`);
+    const inp = $('#psAddIn'); setTimeout(() => inp.focus(), 60);
+    const done = (ok) => { const v = inp.value.trim().replace(/\s+/g, ' '); if (ok && !v) { toast('Type the name first'); inp.focus(); return; } X.closeModal(); if (ok && v) { const B = g === 'titles' ? [] : BASE()[g]; const ex = B.concat(P().opts[g]).find(x => x.toLowerCase() === v.toLowerCase()); const val = ex || v; if (g === 'titles') { if (!ex) { P().opts.titles.push(val); X.save(true); toast('"' + val + '" added to service titles'); } r.title = val; keepScroll(); return; } if (!ex) { P().opts[g].push(val); X.save(true); toast('"' + val + '" added — it will be available on every service report'); } if (!r[g].includes(val)) r[g].push(val); } keepScroll(); };
+    $('#psAddOk').onclick = () => done(true); $('#psAddNo').onclick = () => done(false);
+    inp.onkeydown = (e) => { if (e.key === 'Enter' || e.keyCode === 13) { e.preventDefault(); done(true); } };
   });
   $$('.ps-chip[data-title]').forEach(ch => ch.onclick = () => { const t = ch.dataset.title; r.title = r.title === t ? '' : t; $$('.ps-chip[data-title]').forEach(c => c.classList.toggle('on', c.dataset.title === r.title)); });
   $$('.ps-x[data-rmt]').forEach(x => x.onclick = (e) => { e.stopPropagation(); const t = x.parentElement.dataset.title; if (!confirm('Remove "' + t + '" from the service titles? Reports that already use it keep it.')) return; P().opts.titles = P().opts.titles.filter(o => o !== t); X.save(true); keepScroll(); });

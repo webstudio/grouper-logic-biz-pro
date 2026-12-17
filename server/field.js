@@ -67,8 +67,15 @@ html.field .fbar a{color:#fff;text-decoration:none;background:rgba(255,255,255,.
   /* catch the PDF the report builds instead of downloading it */
   let cap = null;
   const AP = HTMLAnchorElement.prototype, c0 = AP.click, d0 = EventTarget.prototype.dispatchEvent;
-  const grab = (a) => { if (!cap) return false; const href = a.href || '', name = a.getAttribute('download'); if (name === null || !/^blob:/i.test(href) || !/\.pdf$/i.test(name)) return false; const k = cap; cap = null; fetch(href).then(r => r.blob()).then(b => k({ blob: b, name })); return true; };
+  // remember the file behind each temporary blob address, so a revoked address can still be read
+  const BL = new Map(), oc = URL.createObjectURL;
+  URL.createObjectURL = function (b) { const u = oc.apply(URL, arguments); try { if (b instanceof Blob) { BL.set(u, b); if (BL.size > 30) BL.delete(BL.keys().next().value); } } catch (e) { } return u; };
+  const grab = (a) => { if (!cap) return false; const href = a.href || '', name = a.getAttribute('download'); if (name === null || !/^blob:/i.test(href) || !/\.pdf$/i.test(name)) return false; const k = cap; cap = null;
+    const b0 = BL.get(href); if (b0) { setTimeout(() => k({ blob: b0, name }), 0); return true; }
+    fetch(href).then(r => r.blob()).then(b => k({ blob: b, name })).catch(() => k({ blob: new Blob([]), name })); return true; };
   AP.click = function () { if (grab(this)) return; return c0.apply(this, arguments); };
+  // jsPDF's own save (some reports call it directly)
+  try { const J = window.jspdf.jsPDF.API, js0 = J.save; J.save = function (name) { if (cap) { const k = cap; cap = null; const nm = name || 'document.pdf'; const b = this.output('blob'); setTimeout(() => k({ blob: b, name: /\.pdf$/i.test(nm) ? nm : nm + '.pdf' }), 0); return this; } return js0.apply(this, arguments); }; } catch (e) { }
   EventTarget.prototype.dispatchEvent = function (ev) { if (this instanceof HTMLAnchorElement && ev && ev.type === 'click' && grab(this)) return true; return d0.apply(this, arguments); };
   function buildPdf(r) {
     return new Promise((res, rej) => {
@@ -106,9 +113,19 @@ html.field .fbar a{color:#fff;text-decoration:none;background:rgba(255,255,255,.
     const appSend = (v, target) => getB64().then(d => { BizApp.shareFile(d, f.name, 'application/pdf', text(), target, who.phone ? wa(who.phone) : '', who.email || '', subj); log(v); });
     if (APP) $('#fDl').onclick = (e) => { e.preventDefault(); getB64().then(d => BizApp.saveFile(d, f.name, 'application/pdf')); };
     const dl = () => { const a = document.createElement('a'); a.href = url; a.download = f.name; document.body.appendChild(a); c0.call(a); a.remove(); };
+    if (!APP) $('#fDl').onclick = (e) => { e.preventDefault(); dl(); log('Download'); };
     if ($('#fShare')) $('#fShare').onclick = () => APP ? appSend('Share', 'any') : share('Share');
-    $('#fWa').onclick = () => { if (APP) return appSend('WhatsApp', 'wa'); if (canShare) return share('WhatsApp'); dl(); setTimeout(() => { location.href = 'https://wa.me/' + wa(who.phone) + '?text=' + encodeURIComponent(text() + '\n\n📎 ' + f.name); }, 600); log('WhatsApp'); };
-    $('#fMail').onclick = () => { if (APP) return appSend('Email', 'mail'); if (canShare) return share('Email'); dl(); setTimeout(() => { location.href = `mailto:${who.email || ''}?subject=${encodeURIComponent(K.l + ' ' + no + ' – ' + (c.name || ''))}&body=${encodeURIComponent(text())}`; }, 600); log('Email'); };
+    // inside another page (the live demo, or a claude.ai preview) a link cannot replace this page: open a new tab, and show the link in case the tab was blocked
+    const inFrame = (() => { try { return window.top !== window; } catch (e) { return true; } })();
+    const openOut = (u, label) => {
+      if (!inFrame) { location.href = u; return; }
+      let w = null; try { w = window.open(u, '_blank'); } catch (e) { }
+      $('#fHint').innerHTML = `The PDF is downloading. ${w ? '' : 'If nothing opened, '}<a href="${esc(u)}" target="_blank" rel="noopener" style="color:#006938;font-weight:700">tap here to open ${esc(label)}</a>, then attach the PDF from your downloads.`;
+    };
+    const waUrl = () => 'https://wa.me/' + wa(who.phone) + '?text=' + encodeURIComponent(text() + '\n\n📎 ' + f.name);
+    const mailUrl = () => `mailto:${who.email || ''}?subject=${encodeURIComponent(subj)}&body=${encodeURIComponent(text())}`;
+    $('#fWa').onclick = () => { if (APP) return appSend('WhatsApp', 'wa'); if (canShare) return share('WhatsApp'); if (inFrame) { openOut(waUrl(), 'WhatsApp'); dl(); } else { dl(); setTimeout(() => openOut(waUrl(), 'WhatsApp'), 600); } log('WhatsApp'); };
+    $('#fMail').onclick = () => { if (APP) return appSend('Email', 'mail'); if (canShare) return share('Email'); if (inFrame) { openOut(mailUrl(), 'your email app'); dl(); } else { dl(); setTimeout(() => openOut(mailUrl(), 'your email app'), 600); } log('Email'); };
   }
   async function run() {
     if (!K) { toast('Unknown report type'); return; }
