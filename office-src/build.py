@@ -12,7 +12,7 @@ a="        if (d.insp) { S.insp = S.insp || {};"; assert s.count(a)==1
 s=s.replace(a,"        if (d.acct) { S.acct = S.acct || {}; ['coa', 'journals', 'suppliers', 'bills', 'creditNotes', 'recons', 'closings', 'vatReturns'].forEach(k => { if (d.acct[k]) S.acct[k] = mergeBy(S.acct[k] || [], d.acct[k], 'id'); }); ['catMap', 'obCompany', 'locks', 'counters', 'vat'].forEach(k => { if (d.acct[k]) S.acct[k] = Object.assign({}, S.acct[k] || {}, d.acct[k]); }); ['fyStart', 'obDate'].forEach(k => { if (d.acct[k] && !S.acct[k]) S.acct[k] = d.acct[k]; }); }\n"+a)
 a="'insp', 'newsletters'"
 assert s.count(a)==1, 'grp'
-s=s.replace(a,"'insp', 'sir', 'psr', 'wtc', 'acr', 'dsr', 'certs', 'dos', 'newsletters'")
+s=s.replace(a,"'insp', 'sir', 'psr', 'wtc', 'acr', 'dsr', 'certs', 'dos', 'tinvs', 'newsletters'")
 a="['jobs', 'calendar', 'team', 'certs', 'rep_jobs']"; assert s.count(a)==1, 'jobs grp'
 s=s.replace(a,"['jobs', 'calendar', 'team', 'rep_jobs']")
 a="  S.acct = S.acct || {};\n"; s=s.replace(a,a+"  S.psr = S.psr || { reports: [] };\n")

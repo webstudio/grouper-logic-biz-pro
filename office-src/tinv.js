@@ -221,5 +221,46 @@
   document.addEventListener('input', (e) => { if (X.view === 'invedit' && e.target.closest && e.target.closest('#main .form')) { const b = $('#ivpv'); if (b) b._tivDirty = true; queuePv(); } }, true);
   document.addEventListener('change', (e) => { if (X.view === 'invedit' && e.target.closest && e.target.closest('#main .form')) { const b = $('#ivpv'); if (b) b._tivDirty = true; queuePv(); } }, true);
 
-  window.TINV = { isTax, doc, pdf, blob, card, new: newFor, edit: (id) => INV.edit(id), fileName, defLayout, _go: null, _cur: () => (X.view === 'invedit' ? window.__INVCUR || null : null) };
+  /* ---------- list in the left menu: Sales & Clients → Tax Invoices ---------- */
+  const TF = { q: '', st: '', co: '' };
+  const stOf = (v) => { try { return INV._info(v).st; } catch (e) { return ''; } };
+  const STL = { paid: 'Paid', partial: 'Partially paid', overdue: 'Overdue', unpaid: 'Unpaid', draft: 'Draft', cancelled: 'Cancelled' };
+  function vList() {
+    const all = (S().invoices || []).filter(v => isTax(v));
+    X.$('#main').innerHTML = `<div class="top"><h1>🧾 Tax Invoices</h1><button class="btn" onclick="QP.go('invoices')">All invoices</button><button class="btn pri" onclick="TINV.pickClient()">➕ New tax invoice</button></div>
+    <div class="wrap"><div class="stats" id="tiSt"></div>
+      <div class="filters" style="display:flex;gap:10px;margin:14px 0;flex-wrap:wrap"><input class="i" id="tiQ" placeholder="🔍 Search invoice #, client, project, PO…" style="flex:1;min-width:220px" value="${esc(TF.q)}">
+        <select class="i" id="tiC" style="width:auto"><option value="">All companies</option>${S().companies.map(c => `<option value="${c.id}"${TF.co === c.id ? ' selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+        <select class="i" id="tiS" style="width:auto"><option value="">All statuses</option>${['Unpaid', 'Partial', 'Overdue', 'Paid', 'Draft', 'Cancelled'].map(s => `<option value="${s.toLowerCase()}"${TF.st === s.toLowerCase() ? ' selected' : ''}>${s}</option>`).join('')}</select></div>
+      <div id="tiL"></div>
+      <p class="hint">Tax invoices are your invoices in the UAE tax invoice layout (company TRN, Bill To with the client's TRN, P.O. No. / Terms / Project, VAT and total). They count in the customer statement and accounts like every invoice. To turn a standard invoice into a tax invoice, open it and set <b>Invoice layout</b> to Tax invoice.</p></div>`;
+    const draw = () => {
+      TF.q = X.$('#tiQ').value; TF.co = X.$('#tiC').value; TF.st = X.$('#tiS').value; const q = key(TF.q);
+      const L = all.filter(v => (!TF.co || v.companyId === TF.co) && (!TF.st || String(stOf(v)).toLowerCase() === TF.st) && (!q || key([v.no, v.client && v.client.name, v.project, v.subject, v.po, v.ref].join(' ')).includes(q)))
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)) || String(b.no).localeCompare(String(a.no)));
+      const sum = (arr, f) => arr.reduce((t, v) => { try { return t + f(INV._info(v)); } catch (e) { return t; } }, 0);
+      const curs = [...new Set(L.map(v => (co(v.companyId) || {}).currency || ''))], cur = curs.length === 1 ? curs[0] + ' ' : '';
+      X.$('#tiSt').innerHTML = `<div class="stat"><span>Tax invoices</span><b>${L.length}</b></div><div class="stat"><span>Total (incl. VAT)</span><b>${esc(cur)}${f2(sum(L, i => i.t.grand))}</b></div><div class="stat"><span>VAT</span><b>${esc(cur)}${f2(sum(L, i => i.t.tax))}</b></div><div class="stat"><span>Balance due</span><b style="color:#b3261e">${esc(cur)}${f2(sum(L, i => Math.max(0, i.bal)))}</b></div>`;
+      X.$('#tiL').innerHTML = L.length ? `<table class="list"><thead><tr><th>Invoice #</th><th>Date</th><th>Client</th><th>Project / PO</th><th>Company</th><th style="text-align:right">VAT</th><th style="text-align:right">Total</th><th>Status</th><th></th></tr></thead><tbody>${L.map(v => { const c = co(v.companyId) || {}, t = calc(v), st = stOf(v); return `<tr>
+        <td><a href="#" onclick="INV.edit('${v.id}');return false" style="font-weight:700;color:var(--ink)">${esc(v.no)}</a></td><td>${fdate(v.date)}</td>
+        <td>${esc((v.client && v.client.name) || '—')}${v.client && v.client.trn ? `<br><small class="muted">TRN ${esc(v.client.trn)}</small>` : ''}</td><td>${esc([v.project || v.subject, v.po && 'PO ' + v.po].filter(Boolean).join(' · '))}</td>
+        <td><span style="color:${esc(c.color || '#333')};font-weight:600">${esc(c.name || '')}</span></td><td style="text-align:right">${f2(t.tax)}</td><td style="text-align:right;font-weight:700">${esc(c.currency || '')} ${f2(t.grand)}</td>
+        <td><span class="pill ${esc(st)}">${esc(STL[String(st).toLowerCase()] || st || '')}</span></td>
+        <td style="white-space:nowrap"><button class="btn sm" onclick="TINV.pdf('${v.id}')">📄 PDF</button> <button class="btn sm" onclick="INV.out('send','${v.id}')">📤 Send</button></td></tr>`; }).join('')}</tbody></table>`
+        : `<div class="card empty"><div style="font-size:42px">🧾</div><p>No tax invoices yet. Create one for a client, or open any invoice and set its layout to Tax invoice.</p><button class="btn pri" onclick="TINV.pickClient()">➕ New tax invoice</button></div>`;
+    };
+    X.$('#tiQ').oninput = draw; X.$('#tiC').onchange = draw; X.$('#tiS').onchange = draw; draw();
+  }
+  function pickClient() {
+    const L = (S().clients || []).slice().sort((a, b) => String(a.name).localeCompare(String(b.name)));
+    X.openModal(`<h2>🧾 New tax invoice</h2><p class="s">Choose the client.</p><input class="i" id="tiPq" placeholder="Search clients…" style="margin-bottom:10px">
+      <div id="tiPl" style="max-height:50vh;overflow:auto;display:flex;flex-direction:column;gap:6px">${L.map(c => `<a class="btn" data-s="${esc(key([c.name, c.phone, c.location].join(' ')))}" onclick="TINV.new('${c.id}')" style="justify-content:flex-start"><b>${esc(c.name)}</b>${c.trn ? `<small class="muted" style="margin-left:auto">TRN ${esc(c.trn)}</small>` : ''}</a>`).join('') || '<p class="muted">No clients yet.</p>'}</div>
+      <div style="display:flex;justify-content:space-between;margin-top:14px"><button class="btn" onclick="QP.closeModal();INV.new()">Without a client</button><button class="btn ghost" onclick="QP.closeModal()">Cancel</button></div>`);
+    const q = X.$('#tiPq'); setTimeout(() => q.focus(), 50); q.oninput = () => { const v = key(q.value); X.$$('#tiPl a').forEach(a => a.style.display = !v || a.dataset.s.includes(v) ? '' : 'none'); };
+  }
+  X.VIEWS.tinvs = vList;
+  const after = X.$('#nav a[data-v="dos"]') || X.$('#nav a[data-v="certs"]') || X.$('#nav a[data-v="clients"]');
+  if (after && !X.$('#nav a[data-v="tinvs"]')) after.insertAdjacentHTML('afterend', '<a data-v="tinvs">🧾 <span>Tax Invoices</span></a>');
+
+  window.TINV = { pickClient, isTax, doc, pdf, blob, card, new: newFor, edit: (id) => INV.edit(id), fileName, defLayout, _go: null, _cur: () => (X.view === 'invedit' ? window.__INVCUR || null : null) };
 })();
