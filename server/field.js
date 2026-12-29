@@ -120,6 +120,7 @@ html.field .fbar a{color:#fff;text-decoration:none;background:rgba(255,255,255,.
     const inFrame = (() => { try { return window.top !== window; } catch (e) { return true; } })();
     const openOut = (u, label) => {
       if (!inFrame) { location.href = u; return; }
+      if (window.QPEXT && QPEXT.nested) { QPEXT.box(u); return; }
       let w = null; try { w = window.open(u, '_blank'); } catch (e) { }
       $('#fHint').innerHTML = `The PDF is downloading. ${w ? '' : 'If nothing opened, '}<a href="${esc(u)}" target="_blank" rel="noopener" style="color:#006938;font-weight:700">tap here to open ${esc(label)}</a>, then attach the PDF from your downloads.`;
     };
