@@ -1,7 +1,7 @@
 s=open('/home/claude/biz/v21_before_acct.html').read()
 mk="<script>\n/* ================= Sidebar menu grouped under headings ================= */"
 assert s.count(mk)==1
-js=''.join("<script>\n"+open('/home/claude/work/'+f).read()+"\n</script>\n" for f in ['acc.js','acc2.js','acc3.js','cstmt.js','psr.js','wtc_imgs.js','wtc.js','acr.js','acrd.js','dsr.js','sir.js','do.js','comp.js','vendors.js','support_local.js','credit.js','qrgen.js','esign.js','send.js','brandfix.js','addr.js','psrpv.js','lh.js','rsign.js','stamp.js','conn.js','tinv.js','msq_imgs.js','msq.js'])
+js=''.join("<script>\n"+open('/home/claude/work/'+f).read()+"\n</script>\n" for f in ['acc.js','acc2.js','acc3.js','cstmt.js','psr.js','wtc_imgs.js','wtc.js','acr.js','acrd.js','dsr.js','sir.js','do.js','comp.js','vendors.js','support_local.js','credit.js','qrgen.js','esign.js','send.js','brandfix.js','addr.js','psrpv.js','lh.js','rsign.js','stamp.js','conn.js','tinv.js','msq_imgs.js','msq.js','ext.js'])
 s=s.replace(mk,js+mk)
 a="  ['Accounts & Stock', ['invoices', 'finance', 'rep_fin', 'inventory', 'rep_inv']],\n"
 assert s.count(a)==1

@@ -216,6 +216,87 @@ nav.tabs button b{position:relative}.tb{position:absolute;top:-4px;right:-12px;b
 .tiv-tt .tot th{font-size:18px}.tiv-tt .tot td.note{border:1px solid #000;font-size:10.5px;vertical-align:top}.tiv-sg{display:flex;justify-content:space-between;font-family:Arial,sans-serif;font-size:10.5px;margin-top:34px}
 @media print{.tiv{border:0;padding:0}}
 </style>
+<script>
+/* ===== Outside links: WhatsApp, Directions, phone, email =====
+   Makes these work everywhere the apps run:
+   - Android app (BizApp bridge): hands the link to Android, which opens WhatsApp / Maps / the dialer.
+   - Inside a frame (the live demo on claude.ai): opens a new window; if that is blocked,
+     shows a small box with the link to tap or copy.
+   - A normal browser, the installed web app and the Windows app: left as they are. */
+(function () {
+  'use strict';
+  if (window.__QPEXT) return; window.__QPEXT = 1;
+  let inFrame = false; try { inFrame = window.top !== window.self; } catch (e) { inFrame = true; }
+  const APP = () => window.BizApp && typeof window.BizApp.openExternal === 'function';
+
+  /* phone number for wa.me: country code, digits only (UAE 05x… → 9715x…, Pakistan 03x… → 923x…) */
+  function waNum(p) {
+    let d = String(p || '').split('/')[0].replace(/\D/g, '');
+    if (d.startsWith('00')) d = d.slice(2);
+    if (d.startsWith('0')) d = ((/^05\d{8}$/.test(d) || /^0[2-9]\d{7}$/.test(d)) && !/^03\d{9}$/.test(d) ? '971' : '92') + d.slice(1);
+    else if (/^5\d{8}$/.test(d)) d = '971' + d;
+    else if (/^3\d{9}$/.test(d)) d = '92' + d;
+    return d;
+  }
+  const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const what = (u) => /wa\.me|whatsapp/i.test(u) ? 'WhatsApp' : /google\.[a-z.]+\/maps|maps\.app|geo:/i.test(u) ? 'Google Maps' : /^tel:/i.test(u) ? 'the phone dialer' : /^mailto:/i.test(u) ? 'your email app' : 'the link';
+
+  function box(u) {
+    const old = document.getElementById('qpExt'); if (old) old.remove();
+    const d = document.createElement('div'); d.id = 'qpExt';
+    const tel = /^tel:/i.test(u), shown = tel ? u.slice(4) : u;
+    d.innerHTML = `<div style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:2147483000;display:flex;align-items:flex-end;justify-content:center;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif" onclick="if(event.target===this)this.parentNode.remove()">
+      <div style="background:#fff;width:100%;max-width:460px;border-radius:16px 16px 0 0;padding:18px 18px 22px;box-shadow:0 -6px 24px rgba(0,0,0,.2)">
+        <b style="font-size:16px">Open ${esc(what(u))}</b>
+        <p style="margin:6px 0 12px;color:#555;font-size:13.5px">This preview can't open other apps by itself. Tap the button, or copy the ${tel ? 'number' : 'link'} and open it on your phone.</p>
+        <div style="word-break:break-all;background:#f3f6f4;border:1px solid #dfe7e2;border-radius:10px;padding:9px 11px;font-size:13px;margin-bottom:12px">${esc(shown)}</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <a href="${esc(u)}" target="_blank" rel="noopener" style="flex:1;min-width:130px;text-align:center;background:#006938;color:#fff;border-radius:10px;padding:11px;font-weight:700;text-decoration:none">Open ${esc(what(u))}</a>
+          <button type="button" id="qpExtCopy" style="flex:1;min-width:110px;border:1px solid #cfd8d3;background:#fff;border-radius:10px;padding:11px;font-weight:600">Copy</button>
+          <button type="button" onclick="document.getElementById('qpExt').remove()" style="border:0;background:none;color:#666;padding:11px">Close</button>
+        </div></div></div>`;
+    document.body.appendChild(d);
+    d.querySelector('#qpExtCopy').onclick = function () {
+      const done = () => { this.textContent = 'Copied ✓'; };
+      try { navigator.clipboard.writeText(shown).then(done, () => { fallbackCopy(shown); done(); }); } catch (e) { fallbackCopy(shown); done(); }
+    };
+  }
+  function fallbackCopy(t) { const a = document.createElement('textarea'); a.value = t; a.style.cssText = 'position:fixed;opacity:0'; document.body.appendChild(a); a.select(); try { document.execCommand('copy'); } catch (e) { } a.remove(); }
+
+  function open(u) {
+    if (APP()) { try { window.BizApp.openExternal(u); return true; } catch (e) { location.href = u; return true; } }
+    if (!inFrame) {
+      if (/^(tel|mailto|sms):/i.test(u)) { location.href = u; return true; }
+      let w = null; try { w = window.open(u, '_blank'); } catch (e) { }
+      if (!w) location.href = u;
+      return true;
+    }
+    let w = null; try { w = window.open(u, '_blank'); } catch (e) { }
+    if (!w || w.closed) box(u);
+    return true;
+  }
+
+  // only step in where plain links fail: the Android app and frames
+  document.addEventListener('click', function (e) {
+    if (!(APP() || inFrame)) return;
+    if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey) return;
+    const a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a || a.closest('#qpExt')) return;
+    if (a.hasAttribute('download')) return;
+    const h = a.getAttribute('href') || '';
+    if (!/^(https?:|tel:|mailto:|sms:|whatsapp:|geo:|intent:)/i.test(h)) return;
+    if (/^https?:/i.test(h)) {
+      let u; try { u = new URL(h, location.href); } catch (er) { return; }
+      if (u.origin === location.origin) return;
+      // inside a frame only WhatsApp/maps/other sites need help; the Android app handles them all
+      if (!APP() && a.target !== '_blank' && !/wa\.me|whatsapp|google\.[a-z.]+\/maps|maps\.app/i.test(u.href)) return;
+    }
+    if (inFrame && !APP() && /^tel:/i.test(h)) { e.preventDefault(); box(h); return; }
+    e.preventDefault(); open(a.href);
+  }, true);
+
+  window.QPEXT = { open, waNum, box };
+})();
+</script>
 </head>
 <body>
 <div id="root"></div>
@@ -475,7 +556,7 @@ function vJobs(keep) {
 function vJob(keep) {
   const js = D.mirror.get('i:jobs:' + R.arg); if (!js) return frame('Job', '<div class="empty"><b>' + ic('search') + '</b>This job is not available.</div>', { back: 1 });
   const j = JSON.parse(js), c = company(j.companyId), cl = j.client || {}, v = openVisit(j);
-  const phone = String(cl.phone || '').replace(/[^\d+]/g, ''), wa = phone.replace(/^\+/, '').replace(/^0/, '');
+  const phone = String(cl.phone || '').replace(/[^\d+]/g, ''), wa = QPEXT.waNum(cl.phone);
   const addr = j.site || cl.address || '';
   const notes = (j.log || []).filter(l => /💬|📷/.test(l.text)).slice(0, 15);
   const reps = reports().filter(r => r.jobId === j.id);
@@ -492,7 +573,7 @@ function vJob(keep) {
     ${isBoss() ? ownerJobCard(j) : ''}
     <div class="card"><h3>Client & site</h3>
       <div class="kv"><span>Client</span><b>${esc(cl.name || '—')}</b>${cl.contact ? `<span>Contact</span><div>${esc(cl.contact)}</div>` : ''}${cl.phone ? `<span>Phone</span><div>${esc(cl.phone)}</div>` : ''}${addr ? `<span>Site</span><div style="white-space:pre-line">${esc(addr)}</div>` : ''}</div>
-      <div class="acts" style="margin-top:12px">${phone ? `<a class="a-call" href="tel:${esc(phone)}"><b>${ic('phone')}</b>Call</a><a class="a-wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener"><b>${ic('chat')}</b>WhatsApp</a>` : ''}${addr ? `<a href="https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(addr.replace(/\n/g, ', '))}" target="_blank" rel="noopener" class="a-map"><b>${ic('nav')}</b>Directions</a>` : ''}</div>
+      <div class="acts" style="margin-top:12px">${phone ? `<a class="a-call" href="tel:${esc(phone)}"><b>${ic('phone')}</b>Call</a><a class="a-wa" href="https://wa.me/${esc(wa)}" target="_blank" rel="noopener"><b>${ic('chat')}</b>WhatsApp</a>` : ''}${addr ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(addr.replace(/\n/g, ', '))}" target="_blank" rel="noopener" class="a-map"><b>${ic('nav')}</b>Directions</a>` : ''}</div>
     </div>
     ${j.description ? `<div class="card"><h3>Work to do</h3><div style="white-space:pre-line;font-size:14px">${esc(j.description)}</div></div>` : ''}
     ${(j.tasks || []).length ? `<div class="card"><h3>Checklist · ${pr}%</h3><div class="prog"><div style="width:${pr}%"></div></div>${j.tasks.map((t, i) => `<div class="task ${t.done ? 'd' : ''}" onclick="TA.task('${j.id}',${i})"><i>${t.done ? '✓' : ''}</i><span>${esc(t.text)}</span></div>`).join('')}</div>` : ''}
@@ -594,7 +675,7 @@ function vTeam(keep) {
       ${s.here ? `<div class="onsite" style="margin-top:4px">On site · ${esc(s.here.j.no)} since ${hm(new Date(s.here.v.in))}</div>` : ''}</div></a>
       <div class="ow-mini"><div><b>${s.pending}</b><small>Pending</small></div><div><b>${s.prog}</b><small>In progress</small></div><div><b class="g">${s.done}</b><small>Done ${perLbl()}</small></div><div><b class="${s.rej ? 'r' : ''}">${s.rej}</b><small>Rejected</small></div></div>
       ${s.late ? `<div class="ow-rej" style="margin-top:8px">${ic('alert')} ${s.late} overdue task${s.late > 1 ? 's' : ''}</div>` : ''}
-      <div class="acts" style="margin-top:10px">${ph ? `<a class="a-call" href="tel:${esc(ph)}"><b>${ic('phone')}</b>Call</a><a class="a-wa" href="https://wa.me/${esc(ph.replace(/^\+/, '').replace(/^0/, ''))}" target="_blank" rel="noopener"><b>${ic('chat')}</b>WhatsApp</a>` : ''}<a href="#" onclick="TA.owNew('${esc(m.id)}');return false"><b>${ic('plus')}</b>Assign task</a></div></div>`; }).join('') : '<div class="empty"><b>' + ic('users') + '</b>No team members yet. Add them in the office app under Team.</div>'}`, { keep });
+      <div class="acts" style="margin-top:10px">${ph ? `<a class="a-call" href="tel:${esc(ph)}"><b>${ic('phone')}</b>Call</a><a class="a-wa" href="https://wa.me/${esc(QPEXT.waNum(ph))}" target="_blank" rel="noopener"><b>${ic('chat')}</b>WhatsApp</a>` : ''}<a href="#" onclick="TA.owNew('${esc(m.id)}');return false"><b>${ic('plus')}</b>Assign task</a></div></div>`; }).join('') : '<div class="empty"><b>' + ic('users') + '</b>No team members yet. Add them in the office app under Team.</div>'}`, { keep });
 }
 function vTMember(keep) {
   const m = team().find(x => x.id === R.arg); if (!m) return frame('Team member', '<div class="empty">Not found.</div>', { back: 1 });
@@ -606,7 +687,7 @@ function vTMember(keep) {
   const reps = allReports().filter(x => inPer(x.date) && key(JSON.stringify([x.r.techName, x.r.preparedBy, x.r.technician, x.r.deliveredBy, x.r.prepared && x.r.prepared.name, x.r.inspector])).includes(key(m.name))).length;
   const ph = String(m.phone || '').replace(/[^\d+]/g, '');
   frame(esc(m.name), `<div class="card ow-mc"><div class="ow-mh"><span class="ow-av lg" style="background:${esc(m.color || '#006938')}">${esc(ini(m.name))}</span><div><b>${esc(m.name)}</b><small>${esc(m.role || 'Team member')}${m.phone ? ' · ' + esc(m.phone) : ''}</small>${s.here ? `<div class="onsite" style="margin-top:4px">On site · ${esc(s.here.j.no)}</div>` : ''}</div></div>
-      <div class="acts" style="margin-top:10px">${ph ? `<a class="a-call" href="tel:${esc(ph)}"><b>${ic('phone')}</b>Call</a><a class="a-wa" href="https://wa.me/${esc(ph.replace(/^\+/, '').replace(/^0/, ''))}" target="_blank" rel="noopener"><b>${ic('chat')}</b>WhatsApp</a>` : ''}<a href="#" onclick="TA.owNew('${esc(m.id)}');return false"><b>${ic('plus')}</b>Assign task</a></div></div>
+      <div class="acts" style="margin-top:10px">${ph ? `<a class="a-call" href="tel:${esc(ph)}"><b>${ic('phone')}</b>Call</a><a class="a-wa" href="https://wa.me/${esc(QPEXT.waNum(ph))}" target="_blank" rel="noopener"><b>${ic('chat')}</b>WhatsApp</a>` : ''}<a href="#" onclick="TA.owNew('${esc(m.id)}');return false"><b>${ic('plus')}</b>Assign task</a></div></div>
     ${perBar()}
     <div class="kpis">${kpi(s.pending, 'Pending', 'clock', 'k-pe', '#/tmember/' + encodeURIComponent(m.id))}${kpi(s.prog, 'In progress', 'play', 'k-pr', '#/tmember/' + encodeURIComponent(m.id))}${kpi(s.done, 'Completed', 'checkc', 'k-do', '#/tmember/' + encodeURIComponent(m.id))}${kpi(s.rej, 'Rejected', 'alert', 'k-re', '#/tmember/' + encodeURIComponent(m.id))}${kpi((mins / 60).toFixed(1) + 'h', 'On site', 'pin', 'k-on', '#/tmember/' + encodeURIComponent(m.id))}${kpi(reps, 'Reports', 'report', 'k-pr', '#/tmember/' + encodeURIComponent(m.id))}</div>
     <div class="seg">${[['open', 'Open'], ['done', 'Completed'], ['rej', 'Rejected / cancelled']].map(([k, l]) => `<button class="${sg === k ? 'on' : ''}" onclick="TA.owMseg('${k}')">${l}</button>`).join('')}</div>
@@ -1213,7 +1294,7 @@ function vHome(keep) {
   frame(ic('home') + ' ' + esc(p.client.name || 'Home'), `
     <div class="hello"><h2>Welcome, ${esc(first((D.user || {}).name))}</h2><p>${esc(p.client.name || '')}</p></div>
     ${p.companies.map(c => `<div class="card"><div class="co">${c.logo ? `<img src="${esc(c.logo)}" alt="">` : `<div class="av" style="width:46px;height:46px;border-radius:12px;background:${esc(c.color || '#006938')}">${esc(c.initials || ini(c.name))}</div>`}<div style="flex:1;min-width:0"><b>${esc(c.name)}</b><div class="muted" style="font-size:12.5px">Your service provider</div></div></div>
-      ${c.phone ? `<div class="acts" style="margin-top:12px"><a href="tel:${esc(String(c.phone).split('/')[0].replace(/[^\d+]/g, ''))}" class="a-call"><b>${ic('phone')}</b>Call</a><a class="a-wa" href="https://wa.me/${esc(String(c.phone).split('/').pop().replace(/[^\d]/g, ''))}" target="_blank" rel="noopener"><b>${ic('chat')}</b>WhatsApp</a><a class="a-help" href="#/newticket"><b>${ic('headset')}</b>Get help</a></div>` : ''}</div>`).join('')}
+      ${c.phone ? `<div class="acts" style="margin-top:12px"><a href="tel:${esc(String(c.phone).split('/')[0].replace(/[^\d+]/g, ''))}" class="a-call"><b>${ic('phone')}</b>Call</a><a class="a-wa" href="https://wa.me/${esc(QPEXT.waNum(String(c.phone).split('/').pop()))}" target="_blank" rel="noopener"><b>${ic('chat')}</b>WhatsApp</a><a class="a-help" href="#/newticket"><b>${ic('headset')}</b>Get help</a></div>` : ''}</div>`).join('')}
     <div class="stats"><div class="stat"><span class="si s1">${ic('wrench')}</span><b>${open.length}</b><span>Active services</span></div><div class="stat"><span class="si s3">${ic('report')}</span><b>${p.reports.length}</b><span>Service reports</span></div><div class="stat"><span class="si s2">${ic('headset')}</span><b style="color:${tOpen ? 'var(--am)' : 'inherit'}">${tOpen}</b><span>Open tickets</span></div></div>
     ${Object.keys(due).length ? `<a class="card" href="#/invoices" style="display:block;text-decoration:none;color:inherit;border-left:4px solid var(--am)"><b>${ic('receipt')} Balance due</b><div style="font-size:20px;font-weight:800;margin-top:4px">${Object.entries(due).map(([c, v]) => money(v, c)).join(' · ')}</div></a>` : ''}
     ${(() => { const W = cDocs().filter(awaiting); return W.length ? `<a class="card" href="#/cquotes" style="display:flex;gap:10px;align-items:center;text-decoration:none;color:inherit;border-left:4px solid var(--nv)"><span style="color:var(--nv)">${ic('pen')}</span><div style="flex:1"><b>${W.length} quotation${W.length > 1 ? 's' : ''} waiting for your approval</b><div class="muted" style="font-size:12.5px">Review and sign on your phone.</div></div><span>›</span></a>` : ''; })()}
