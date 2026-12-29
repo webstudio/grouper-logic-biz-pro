@@ -67,7 +67,7 @@
   // only step in where plain links fail: the Android app and frames
   document.addEventListener('click', function (e) {
     if (!(APP() || inFrame)) return;
-    if (e.defaultPrevented || e.button > 0 || e.metaKey || e.ctrlKey) return;
+    if (e.button > 0 || e.metaKey || e.ctrlKey) return;
     const a = e.target && e.target.closest && e.target.closest('a[href]'); if (!a || a.closest('#qpExt')) return;
     if (a.hasAttribute('download')) return;
     const h = a.getAttribute('href') || '';
